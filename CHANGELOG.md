@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 1 — Dossier Depth, Parity, and Operator Identity — site release 1.6.0 — 2026-07-26
+
+- Deepened the KMLM and DBMF dossiers and evidence trails into fully evidence-linked reference objects: each ECS decision now carries its rule, evidence records (including corroborating records), rule-derived reasoning, source locators, knowledge state, and explicit limits; trails publish every admitted evidence record.
+- Added structured data (Dataset and BreadcrumbList JSON-LD) to all KMLM and DBMF routes and deepened the KMLM/DBMF structural comparison into shared-structure, divergence, different-unknowns, and evidence-coverage views.
+- Added a human/JSON parity gate (`scripts/check-parity.mjs`) wired into `validate`, `verify:all`, and `release:verify`, guaranteeing the dossiers, trails, and timelines cannot drift from the canonical registry; closed the corresponding KNOWN_LIMITATIONS item.
+- Disclosed the operator identity: Sohadot as owner, publisher, and independent operator (`agent@sohadot.com`), with a published single-operator review model and mandatory independent-review triggers; no fictitious second reviewer is created (status not appointed). Updated the Independence policy, Transparency Register, Known Limitations, and RSK-008.
+- Strengthened the internal knowledge graph with cross-links among dossiers, trails, timelines, the comparison, and reference pages.
+- Scope held: no new fund, no performance, ranking, SEO expansion, or monetization; no new public route; data release unchanged at 0.4.0.
+
 ## Asset Management — Strategic Direction and Pipeline Hardening — 2026-07-26
 
 - Added the Strategic Asset Development Plan: the conceptual thesis, contextual frame, the four mandated properties (deterministic, reference, sovereign, trustworthy) defined as testable states with owning gates, and a gate-bound phased roadmap.

@@ -15,7 +15,7 @@ Classification disputes (a fund you believe is misclassified) are **not** securi
 
 ## Reporting
 
-- **Security or integrity vulnerabilities:** open a GitHub security advisory on this repository, or a minimal issue that describes the class of problem without publishing exploit detail against third-party sources. Do not include credentials, tokens, or private source bytes in a report.
+- **Security or integrity vulnerabilities:** open a GitHub security advisory on this repository, or email the operator at `agent@sohadot.com`, or file a minimal issue that describes the class of problem without publishing exploit detail against third-party sources. Do not include credentials, tokens, or private source bytes in a report.
 - **Classification challenges and appeals:** follow the [Public Challenge and Appeals Protocol](governance/PUBLIC-CHALLENGE-AND-APPEALS-PROTOCOL.md) and the evidence-challenge issue template.
 
 Please allow a reasonable window for triage before public disclosure. As a solo-operated project (see Risk Register `RSK-008`), response is best-effort; a named operator identity and formal intake channel are scheduled governance items, not yet live.

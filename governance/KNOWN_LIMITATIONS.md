@@ -1,6 +1,6 @@
 # Known Limitations
 
-Last reviewed: 18 July 2026
+Last reviewed: 2026-07-26
 
 - No real fund has been admitted; category coverage is zero.
 - The five active ECS rules cover only narrow founding cases, not the full ontology.
@@ -10,7 +10,7 @@ Last reviewed: 18 July 2026
 - Absence of disclosure does not establish absence of a feature.
 - Signal horizon, counterparties, collateral, and other dimensions may remain unknown.
 - Preservation backup and restore procedures are specified but not yet production-proven.
-- A named operator identity, challenge intake channel, and independent second-review capacity are not yet public.
-- Human/JSON parity and canonical-route checks are not yet automated because no fund dossier is published.
+- The operator identity (Sohadot) and a contact channel (`agent@sohadot.com`) are now public; an independent second reviewer remains not appointed and is mandatory only on the triggers in the Independence and Sponsorship Policy.
+- Human/JSON dossier parity is now automated (`scripts/check-parity.mjs`); it guards decision and evidence identifiers across the published dossiers, trails, and timelines against the canonical registry.
 - No API, accounts, alerts, telemetry, paid product, or sponsorship surface exists.
 

@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/test.mjs && node tests/governance-gate-suite.mjs && node tests/semantic-gate-suite.mjs && node tests/release-gate-suite.mjs",
-    "validate": "node scripts/check-governance-contract.mjs && node scripts/run-governance-gates.mjs && node scripts/generate-public-data.mjs && node scripts/check-public-exports.mjs && node scripts/validate.mjs && node scripts/check-links.mjs",
+    "validate": "node scripts/check-governance-contract.mjs && node scripts/run-governance-gates.mjs && node scripts/generate-public-data.mjs && node scripts/check-public-exports.mjs && node scripts/validate.mjs && node scripts/check-links.mjs && node scripts/check-parity.mjs",
     "verify:all": "node scripts/check-external-links.mjs && npm run validate && npm test",
+    "check:parity": "node scripts/check-parity.mjs",
     "generate:data": "node scripts/generate-public-data.mjs",
     "check:links": "node scripts/check-links.mjs",
     "check:external-links": "node scripts/check-external-links.mjs",

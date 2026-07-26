@@ -267,3 +267,15 @@ This log records sovereign product, standard, evidence, publication, and indepen
 - **Affected files:** `governance/STRATEGIC-ASSET-DEVELOPMENT-PLAN.md`, `governance/VALUE-CAPTURE-AND-MONETIZATION-STANDARD.md`, `.github/workflows/governance.yml`, `package.json`, `index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`
 - **Evidence of implementation:** All nine GAL gates green on a clean re-attested commit; `npm run verify:all` reproduces the release path; site release 1.5.0 re-attested with no data-release change.
 - **Supersedes / superseded by:** Opens the asset-management phase after DEC-ETFCTA-020 / None
+
+## DEC-ETFCTA-022 — Phase 1: deepen KMLM/DBMF, automate parity, disclose operator identity
+
+- **Date:** 2026-07-26
+- **Status:** Ratified
+- **Context:** With the foundation hardened (DEC-ETFCTA-021), the two covered funds carried only shallow dossiers, human/JSON parity was unautomated, and the operator identity was undisclosed. Phase 1 of the Strategic Asset Development Plan calls for depth on existing coverage before any expansion.
+- **Decision:** Deepen the KMLM and DBMF dossiers, trails, timelines, and structural comparison into fully evidence-linked reference objects with structured data; add and enforce a human/JSON parity gate; disclose Sohadot as owner, publisher, and independent operator with contact `agent@sohadot.com`; and publish a single-operator review model with mandatory independent-review triggers, without appointing a fictitious second reviewer.
+- **Rationale:** Reference status is earned by traceable depth, not breadth; parity converts "no drift between prose and data" from a promise into an enforced gate; disclosing the operator and stating the single-operator concentration openly is more trustworthy than implying a larger team. Independent review is reserved for the situations where its cost is justified.
+- **Consequences:** All KMLM/DBMF routes carry evidence-linked derivation and structured data; `scripts/check-parity.mjs` blocks `validate`, `verify:all`, and `release:verify` on any dossier/registry drift; the Independence policy, Transparency Register, Known Limitations, and RSK-008 reflect the disclosed operator and review model; site release is raised to 1.6.0 with data release unchanged at 0.4.0; no fund, performance, ranking, SEO, or monetization was added.
+- **Affected files:** `funds/kmlm/`, `funds/dbmf/`, `compare/kmlm-vs-dbmf/index.html`, `independence/index.html`, `scripts/check-parity.mjs`, `package.json`, `scripts/release.mjs`, `governance/INDEPENDENCE-AND-SPONSORSHIP-POLICY.md`, `governance/TRANSPARENCY-AND-DISCLOSURE-REGISTER.md`, `governance/KNOWN_LIMITATIONS.md`, `governance/RISK_REGISTER.md`, `route-manifest.json`, `releases/site-1.6.0.md`
+- **Evidence of implementation:** All nine GAL gates plus the parity gate green on a clean re-attested commit; `release:verify` regenerates the site 1.6.0 attestation; human/JSON parity passes for 2 funds, 11 decisions, and 13 evidence records.
+- **Supersedes / superseded by:** Executes Phase 1 under DEC-ETFCTA-021 / None

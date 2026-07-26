@@ -12,3 +12,4 @@
 | Release | Status | Date | Data release | Attestation |
 |---|---|---|---|---|
 | [1.5.0](site-1.5.0.md) | GAL completion candidate | 2026-07-18 | 0.4.0 | Generated only after `release:verify` passes |
+| [1.6.0](site-1.6.0.md) | Phase 1 dossier depth, parity, operator identity | 2026-07-26 | 0.4.0 | Generated only after `release:verify` passes |
