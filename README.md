@@ -4,6 +4,11 @@ ETFCTA is the governed category intelligence source for managed-futures ETF stru
 
 The [Category Intelligence Charter](governance/CATEGORY-INTELLIGENCE-CHARTER.md) has precedence over individual sprints, routes, tools, and commercial surfaces.
 
+Strategy and monetization are governed, not improvised:
+
+- [Strategic Asset Development Plan](governance/STRATEGIC-ASSET-DEVELOPMENT-PLAN.md) states the conceptual thesis, the four mandated properties as testable states, and the gate-bound roadmap from a two-fund registry to reference infrastructure.
+- [Value Capture and Monetization Standard](governance/VALUE-CAPTURE-AND-MONETIZATION-STANDARD.md) defines how income is earned without touching a classification outcome, and blocks every revenue surface behind a coverage-and-independence gate.
+
 Institutional memory is separated by purpose:
 
 - [Decision Log](governance/DECISION_LOG.md) explains why sovereign choices were made.
@@ -11,6 +16,9 @@ Institutional memory is separated by purpose:
 - [Release Index](releases/RELEASE_INDEX.md) records what was actually published or remains a candidate.
 - [Known Limitations](governance/KNOWN_LIMITATIONS.md) and [Risk Register](governance/RISK_REGISTER.md) state current boundaries and threats.
 - [Transparency Register](governance/TRANSPARENCY-AND-DISCLOSURE-REGISTER.md) records current operational disclosures.
+- [Security Policy](SECURITY.md) states the responsible-disclosure channel and integrity commitments.
+
+Continuous integration (`.github/workflows/governance.yml`) reproduces the release-verification path — external-link observations, the nine GAL gates, schema validation, and the test corpus — on every change, with least-privilege permissions and SHA-pinned actions. Run the same locally with `npm run verify:all`.
 
 ## Run locally
 
