@@ -1,6 +1,6 @@
 # Risk Register
 
-Last reviewed: 18 July 2026
+Last reviewed: 2026-07-26
 
 | ID | Risk | Likelihood | Impact | Owner | Mitigation | Trigger | Status |
 |---|---|---:|---:|---|---|---|---|
@@ -11,7 +11,7 @@ Last reviewed: 18 July 2026
 | RSK-005 | Over-expansion before evidence quality | Medium | High | Publisher | Production gate and zero-placeholder rule | Coverage target bypasses admission | Mitigated, monitored |
 | RSK-006 | Issuer or sponsor pressure | Low now | High | Publisher | Independence policy and future recusal process | Relevant financial relationship | Latent |
 | RSK-007 | CTA trademark or issuer confusion | Medium | Medium | Operator | Independence disclosure and route-specific clarification | User or issuer reports confusion | Open |
-| RSK-008 | Solo-operator review concentration | High | Medium | Operator | Logical role records and second-review triggers | First confirmed production decision | Open |
+| RSK-008 | Solo-operator review concentration | High | Medium | Operator | Operator identity disclosed (Sohadot); single-operator model published; mandatory independent-review triggers defined for conflict, correction, standard amendment, legally sensitive claims, and paid activity | Any mandatory-review trigger fires without an appointed reviewer | Mitigated, monitored |
 | RSK-009 | Protected source material republished | Low | High | Extractor | Bounded excerpts and metadata/content separation | Proposed public source copy | Mitigated, monitored |
 | RSK-010 | Human and machine output divergence | Medium after 0C | High | Publisher | Release parity check | Dossier and JSON disagree | Latent |
 

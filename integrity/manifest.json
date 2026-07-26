@@ -84,7 +84,7 @@
     },
     {
       "path": "route-manifest.json",
-      "sha256": "7a71e0abde5d3743d1ff8b0700ff1a6124102e84a932c3b50668414ed987725b"
+      "sha256": "b84694eb6be82f828c4cd490f782d069ddc6e77dbb55126493e08a58e95071a4"
     },
     {
       "path": "schemas/change.schema.json",

@@ -1,23 +1,27 @@
 # Transparency and Disclosure Register
 
-Last reviewed: 18 July 2026
+Last reviewed: 2026-07-26
 
 | Item | Current disclosure |
 |---|---|
-| Operator | Independent ETFCTA project; named legal/operator identity not yet published |
-| Current public registry release | v0.1.0 founding empty registry |
-| Current development candidate | v0.2.0 executable admission gate; not a production fund release |
+| Operator | Sohadot — owner, publisher, and independent operator of ETFCTA |
+| Operator contact | `agent@sohadot.com` |
+| Review model | Single-operator; logical actor `ACT-ETFCTA-OPERATOR-001` |
+| Independent second reviewer | Not appointed (`not_appointed`); mandatory only on the triggers in the Independence and Sponsorship Policy |
+| Affiliation | Not affiliated with, endorsed by, or operated by any ETF issuer |
+| Current public data release | 0.4.0 |
+| Current site release | 1.6.0 |
 | ECS | 0.1.0 |
 | EAP | 0.1.0 |
-| Sprint status | Sprint 0B closed; Sprint 0C research open for KMLM only |
-| Production admission | Not authorized pending the complete KMLM release gate |
-| Funds / sources / evidence / decisions / changes | 0 / 0 / 0 / 0 / 0 |
+| Funds / sources / evidence / decisions / changes | 2 / 10 / 13 / 11 / 11 |
+| Covered funds | KMLM, DBMF |
 | Sponsorships | None recorded |
 | Relevant commercial contracts | None recorded |
+| Revenue surfaces active | None; monetization blocked until Phase 3 of the Strategic Asset Development Plan |
 | Declared conflicts | None recorded |
 | Material corrections | None recorded |
 | Data interruptions | None recorded |
-| Automated decision-making | None; fixture automation tests validation only |
+| Automated decision-making | None; automation validates governance and human/JSON parity only, it does not classify |
 | Ownership changes | None recorded |
 
-Unknown operator detail is disclosed as unknown rather than inferred. This register MUST be updated before any sponsorship, relevant paid research, production admission, material automation, operator/ownership change, or public correction.
+The operator identity is now disclosed rather than held as unknown. This register MUST be updated before any sponsorship, relevant paid research, production admission beyond the covered funds, material automation, operator/ownership change, appointment of an independent reviewer, or public correction.

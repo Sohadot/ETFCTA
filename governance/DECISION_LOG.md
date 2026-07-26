@@ -267,3 +267,27 @@ This log records sovereign product, standard, evidence, publication, and indepen
 - **Affected files:** `governance/STRATEGIC-ASSET-DEVELOPMENT-PLAN.md`, `governance/VALUE-CAPTURE-AND-MONETIZATION-STANDARD.md`, `.github/workflows/governance.yml`, `package.json`, `index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`
 - **Evidence of implementation:** All nine GAL gates green on a clean re-attested commit; `npm run verify:all` reproduces the release path; site release 1.5.0 re-attested with no data-release change.
 - **Supersedes / superseded by:** Opens the asset-management phase after DEC-ETFCTA-020 / None
+
+## DEC-ETFCTA-022 — Phase 1: deepen KMLM/DBMF, automate parity, disclose operator identity
+
+- **Date:** 2026-07-26
+- **Status:** Ratified
+- **Context:** With the foundation hardened (DEC-ETFCTA-021), the two covered funds carried only shallow dossiers, human/JSON parity was unautomated, and the operator identity was undisclosed. Phase 1 of the Strategic Asset Development Plan calls for depth on existing coverage before any expansion.
+- **Decision:** Deepen the KMLM and DBMF dossiers, trails, timelines, and structural comparison into fully evidence-linked reference objects with structured data; add and enforce a human/JSON parity gate; disclose Sohadot as owner, publisher, and independent operator with contact `agent@sohadot.com`; and publish a single-operator review model with mandatory independent-review triggers, without appointing a fictitious second reviewer.
+- **Rationale:** Reference status is earned by traceable depth, not breadth; parity converts "no drift between prose and data" from a promise into an enforced gate; disclosing the operator and stating the single-operator concentration openly is more trustworthy than implying a larger team. Independent review is reserved for the situations where its cost is justified.
+- **Consequences:** All KMLM/DBMF routes carry evidence-linked derivation and structured data; `scripts/check-parity.mjs` blocks `validate`, `verify:all`, and `release:verify` on any dossier/registry drift; the Independence policy, Transparency Register, Known Limitations, and RSK-008 reflect the disclosed operator and review model; site release is raised to 1.6.0 with data release unchanged at 0.4.0; no fund, performance, ranking, SEO, or monetization was added.
+- **Affected files:** `funds/kmlm/`, `funds/dbmf/`, `compare/kmlm-vs-dbmf/index.html`, `independence/index.html`, `scripts/check-parity.mjs`, `package.json`, `scripts/release.mjs`, `governance/INDEPENDENCE-AND-SPONSORSHIP-POLICY.md`, `governance/TRANSPARENCY-AND-DISCLOSURE-REGISTER.md`, `governance/KNOWN_LIMITATIONS.md`, `governance/RISK_REGISTER.md`, `route-manifest.json`, `releases/site-1.6.0.md`
+- **Evidence of implementation:** All nine GAL gates plus the parity gate green on a clean re-attested commit; `release:verify` regenerates the site 1.6.0 attestation; human/JSON parity passes for 2 funds, 11 decisions, and 13 evidence records.
+- **Supersedes / superseded by:** Executes Phase 1 under DEC-ETFCTA-021 / None
+
+## DEC-ETFCTA-023 — Bind the release attestation to governed content identity, not Git history
+
+- **Date:** 2026-07-26
+- **Status:** Ratified
+- **Context:** Phase 1 verification revealed that every ordinary GitHub merge strategy (squash, rebase, merge-commit) rewrites or reshapes commit history, and the release attestation bound its validity to an exact commit SHA. As a result, PR #1's squash merge left `main` failing its own `release_governance` gate. A sovereign, reference-grade asset cannot depend on a maintainer remembering to fast-forward merge.
+- **Decision:** Rebind the attestation to a governed content identity — a composite `governed_tree_sha256` over the public route HTML, the integrity manifest, the route manifest, the changelog, and the release archive, plus the integrity and release-manifest hashes. `RGS-R04` recomputes that identity at verification and requires an exact match; the commit SHA is retained only as `source_commit_sha` provenance. Remove the Git-topology (`HEAD^` / attestation-only-commit) detection entirely.
+- **Rationale:** The attestation should prove what was verified — the governed bytes — not the shape of Git history. Content identity is invariant under any merge strategy that preserves content, and strictly detects any post-attestation change to governed content.
+- **Consequences:** Squash, rebase, and merge-commit are all valid when governed content is byte-identical; any change to governed content (data via the integrity manifest, or HTML routes directly, or the release archive) after attestation fails `RGS-R04`; the fast-forward-only merge requirement is removed; PR #2 can be merged from GitHub with any strategy and `main` stays green. Negative and positive fixtures cover all three merge strategies plus attestation-only addition.
+- **Affected files:** `validation/governance-gates.mjs`, `scripts/run-governance-gates.mjs`, `scripts/release.mjs`, `scripts/verify-release-attestation.mjs`, `tests/release-gate-suite.mjs`, `governance/RELEASE-GATE-STANDARD.md`, `releases/site-1.6.0.md`
+- **Evidence of implementation:** Release-gate suite proves rejection of governed-content, integrity, release-archive, and missing-digest changes, and acceptance of rewritten-SHA, squash, merge-commit, and attestation-only scenarios; `release:verify` regenerates the content-bound site 1.6.0 attestation; all nine GAL gates plus parity green.
+- **Supersedes / superseded by:** Hardens the release binding introduced by DEC-ETFCTA-020 / None

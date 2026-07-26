@@ -32,6 +32,8 @@ node scripts/validate.mjs
 
 The validator applies the JSON Schema keywords used by this repository (`type`, `enum`, `const`, `pattern`, formats, collection bounds, nested properties, `oneOf`, and `anyOf`) and then checks ontology, glossary, admission history, source preservation, active rules, derived sufficiency, exact review windows, fund-decision ownership, and change continuity without third-party dependencies.
 
+A human/JSON parity gate (`npm run check:parity`) additionally guarantees the published fund dossiers, evidence trails, and change timelines cannot drift from the canonical registry: every governed decision and evidence identifier the registry holds for a fund must appear on that fund's human pages, and those pages may not publish an identifier the registry does not hold. It is wired into `validate`, `verify:all`, and `release:verify`.
+
 ## Founding rule
 
 No fund, quotation, source, evidence, decision, or change event is published until it can pass the repository's evidence and provenance rules. The `data/` collections are intentionally empty in v0.1.0.
