@@ -1,0 +1,48 @@
+{
+  "site_release": "1.8.0",
+  "data_release": "0.5.0",
+  "subject": {
+    "site_release": "1.8.0",
+    "data_release": "0.5.0",
+    "governed_tree_sha256": "eb4ad2b62f712f97d12eb741781efa4c19649d97b4f5dcbeeb670d4e368e9aff",
+    "integrity_manifest_sha256": "d9cb03da8131372e7b7ddcc422899bfde2beaef7f33d6b65972715fa80aebc22",
+    "release_manifest_sha256": "1407f5f6381d2a1796b9b06eb165e0756fdd7e03869d883968ddee2286acba9c"
+  },
+  "source_commit_sha": "227ec322f099c0332a07fcf72533e4168cbcb40a",
+  "attestation_commit_sha": "self",
+  "gal_contract": "GAL-001-v0.1.0",
+  "checker_version": "0.1.0",
+  "versions": {
+    "validator": "0.1.0",
+    "schemas": "draft-2020-12+integrity-manifest",
+    "terms": "0.1.0",
+    "claims": "0.1.0",
+    "relationships": "0.1.0",
+    "evidence_standard": "EVS-001-v0.1.0",
+    "security_standard": "SSS-001-v0.1.0",
+    "release_standard": "RGS-001-v0.1.0"
+  },
+  "attested_at": "2026-07-26T11:30:51.147Z",
+  "gate_results": {
+    "content_governance": "pass",
+    "reference_integrity": "pass",
+    "knowledge_consistency": "pass",
+    "evidence_governance": "pass",
+    "ontology_governance": "pass",
+    "editorial_governance": "pass",
+    "technical_quality": "pass",
+    "security_supply_chain": "pass",
+    "release_governance": "pass"
+  },
+  "blocking_violations": 0,
+  "governed_content": {
+    "algorithm": "sha256",
+    "entry_count": 32
+  },
+  "external_link_summary": {
+    "reachable": 6,
+    "rate_limited": 3,
+    "redirected": 2
+  },
+  "commit_signature_status": "not_measured"
+}

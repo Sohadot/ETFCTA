@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 2C — Independent Review Capability — site release 1.8.0 — 2026-07-26
+
+- Established an independent review capability without appointing a reviewer: published the Independent Review Standard (IRS-001), Reviewer Qualification Profile, Conflict of Interest Disclosure, Second Review Checklist, Review Outcome Schema, and Reviewer Decision Boundary.
+- Added a blocking `independent_review` release check that prevents publication of any review-triggering state (source conflict, material correction, ECS amendment, legal/regulatory sensitivity, issuer objection, paid classification report, commercial relationship) without a valid, independent, approving review recorded in an empty-by-default register.
+- Added optional `review_triggers` to the decision and change schemas for declaring stakes-based triggers; auto-detected triggers (conflict, correction, rule change) cannot be hidden by omission.
+- Added a negative/positive suite (`tests/independent-review-suite.mjs`) proving the seven required rejections and the valid-review acceptance; added the review schema and register to the integrity manifest.
+- Updated the Risk Register (RSK-008), Transparency Register, Decision Log (DEC-ETFCTA-025), and the public Independence page. Raised site release to 1.8.0; data release unchanged at 0.5.0.
+- Scope held: no reviewer appointed, no classification/ECS/fund change, no fourth fund, and no subscription, paid report, API, or sponsorship.
+
 ## Phase 2B — Third Governed Fund (CTA) and General Acceptance Rule — site release 1.7.0 — 2026-07-26
 
 - Admitted the third governed fund, CTA (Simplify Managed Futures Strategy ETF), from its SEC summary prospectus (Form 497K) preserved by content hash: explicit trend following, multi-asset, direct futures with a wholly-owned Cayman commodity subsidiary, long/short, and an explicit signal-horizon unknown. Management mode is deliberately not classified because the reviewed source does not state active management explicitly.

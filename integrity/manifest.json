@@ -43,6 +43,14 @@
       "sha256": "c3979b24d8de6cf82a3c27a7813b8800777064b7c144c17a72d056e56dc531c1"
     },
     {
+      "path": "governance/REVIEW-OUTCOME-SCHEMA.json",
+      "sha256": "d23251e8720d6d9f01cee66227f1a871de22609851aa6c21e7dd6fe4a75b02b7"
+    },
+    {
+      "path": "governance/independent-review-register.json",
+      "sha256": "f3474057d53f1ccbf1b02122ca01a91a1d08135fb1f9bae19a269602af0354a1"
+    },
+    {
       "path": "knowledge/claim-registry.json",
       "sha256": "b67467e01def810b0bd14453159d0787c4e28476b92b8ef645b39c18ff2d28b8"
     },
@@ -72,7 +80,7 @@
     },
     {
       "path": "protocol/release-gate.json",
-      "sha256": "d504b1924d8a6ac87b34cd88f37e04ce6a63e324e76c5f617ecea0d1466ccf59"
+      "sha256": "fed37abd428e998819f79e8e79a2576c4a025985716db12bbc0f8c641339a282"
     },
     {
       "path": "protocol/review-windows.json",
@@ -92,15 +100,15 @@
     },
     {
       "path": "route-manifest.json",
-      "sha256": "9ee1fe92bc6af3c5a918c3d92310eca8615364fbe4f91330f3f35eea5dfef7bd"
+      "sha256": "a98a805550f8ce2eb5f6ea51b89487d8ffb2d80fc06eb2f04e979c846d947cff"
     },
     {
       "path": "schemas/change.schema.json",
-      "sha256": "99694ca33c758376e3e3b770c59b3c27ea240a394eaae86a69691a4ac2a7080e"
+      "sha256": "ae4df9e1914b6a0d8d477fe668c7dd2efa96cfd8abd0015fb62f8a7f13142230"
     },
     {
       "path": "schemas/decision.schema.json",
-      "sha256": "817ca414458e67618d6b607b29120748c06c06ef9f7819e952096712eb7d4ff8"
+      "sha256": "cc5a3a5f4c6bfcb645ae353a3de619896cb32d01000f10c26df145da19f778d1"
     },
     {
       "path": "schemas/evidence.schema.json",

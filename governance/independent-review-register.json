@@ -1,0 +1,8 @@
+{
+  "register_id": "ETFCTA-INDEPENDENT-REVIEW-001",
+  "version": "0.1.0",
+  "schema": "governance/REVIEW-OUTCOME-SCHEMA.json",
+  "reviewer_appointment_status": "not_appointed",
+  "note": "No independent reviewer is appointed and no independent review has been recorded. This register stays empty until a real, qualified reviewer exists. The independent-review gate blocks publication of any review-triggering state while this register lacks a valid approving record for that state.",
+  "reviews": []
+}

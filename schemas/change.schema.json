@@ -24,6 +24,7 @@
     "trigger": {"type": "string", "minLength": 1},
     "source_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "^SRC-[A-Z0-9-]+$"}},
     "standard_version": {"type": "string", "pattern": "^ECS-001-v\\d+\\.\\d+\\.\\d+$"}
+    ,"review_triggers": {"type": "array", "uniqueItems": true, "items": {"enum": ["source_conflict", "material_correction", "ecs_amendment", "legal_or_regulatory_sensitivity", "issuer_objection", "paid_classification_report", "commercial_relationship"]}}
     ,"correction_metadata": {
       "type":"object","additionalProperties":false,
       "required":["initiator","detected_at","published_at","public_explanation","downstream_effect","notification_required"],
