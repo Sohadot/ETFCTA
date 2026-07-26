@@ -1,7 +1,7 @@
 {
   "site_release": "1.5.0",
   "data_release": "0.4.0",
-  "subject_commit_sha": "84da79a27c7359600d48f26874a9d30784f41804",
+  "subject_commit_sha": "8366b88915df7ccbbb9d3a4b0b5ed884c3a10828",
   "attestation_commit_sha": null,
   "gal_contract": "GAL-001-v0.1.0",
   "checker_version": "0.1.0",
@@ -15,7 +15,7 @@
     "security_standard": "SSS-001-v0.1.0",
     "release_standard": "RGS-001-v0.1.0"
   },
-  "attested_at": "2026-07-18T17:07:44.986Z",
+  "attested_at": "2026-07-26T05:34:17.225Z",
   "gate_results": {
     "content_governance": "pass",
     "reference_integrity": "pass",
@@ -30,18 +30,19 @@
   "blocking_violations": 0,
   "artifact_hash_algorithm": "sha256",
   "artifact_hashes": {
-    "content_governance": "d1f75dc40bec6958b2938f3de83f0f3f1236eabecdee1ac0a27ed7841904d7b6",
-    "reference_integrity": "1440cd0e8cf22b52b2d4ea9611363ef5121235befeb894855d4acd4b86d4fcc8",
-    "knowledge_consistency": "896480740723b279b17d15cba1f14796f9283eb79b52f421be4309b37435435a",
-    "evidence_governance": "b427b2f8fe26447e0481a00ded22d6a4c92d7d6674c1c8cedfdeb829b6541cb7",
-    "ontology_governance": "2c771fbe6838d65a9785ed2096389b8aa95c6dad42b92f11590ba12975f9e622",
-    "editorial_governance": "3779925241a6df998da632689e41465f9a40c79afb181a30a762bf95e749a6b1",
-    "technical_quality": "b0877ccc28526e9aed47e2182676c2c59575aa88a612542c14fc8077b03b9640",
-    "security_supply_chain": "e97f0cfa3240fd069eee5a5b0db706176d98fb525b2dd721f7bb801b173cfb09"
+    "content_governance": "68fdd13a236d2d58dc13cf6f1a51c59c4bd41280dfa4beeae94ef9d655a35a80",
+    "reference_integrity": "ae79afefc0acb07c30745aa57f39c6bc84ea410e3db7962210c2fb0524389428",
+    "knowledge_consistency": "c123c9265acff2055cda68bbcb8efe82276d5fe5f298992736927ab1fb5f8481",
+    "evidence_governance": "e1e5a0778cacdda7b03d5c6d5c7a418b83b78b3f4f52204994973882d8bcea9f",
+    "ontology_governance": "eb82ec50fa566e74b22e08fa9f3461b9a308a0b8f7e66f48cecc869813d2dc47",
+    "editorial_governance": "be17f6d7a80889181017e59959d8f0551c8845b08c62cffb8b3e6ff04aa29f8b",
+    "technical_quality": "b0a848338ecf657399293bfbdfe500aef84e93c8edf1a0025809826a22fc2190",
+    "security_supply_chain": "5ede6d92914592bb555448f38cff0de8e66e41bb9d3d5b01c74e3705ad8157a4"
   },
   "integrity_manifest_sha256": "67bd21d503ab95490298fa278cc927c6ee091a84ad187f4bba9ca11a8c0e6385",
   "external_link_summary": {
-    "reachable": 8,
+    "reachable": 6,
+    "rate_limited": 2,
     "redirected": 2
   },
   "commit_signature_status": "not_measured"
