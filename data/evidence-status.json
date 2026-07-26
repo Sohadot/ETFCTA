@@ -1,6 +1,6 @@
 {
   "projection_schema": "ETFCTA-PUBLIC-EVIDENCE-STATUS-001-v0.1.0",
-  "release": "0.4.0",
+  "release": "0.5.0",
   "generated_from": "registry.json",
   "funds": [
     {
@@ -31,6 +31,22 @@
         "implementation": "corroborated",
         "signal_horizon": "not_assessed",
         "benchmark_relationship": "unresolved",
+        "holdings_freshness": "not_available",
+        "independent_methodology": "not_assessed"
+      }
+    },
+    {
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "ticker": "CTA",
+      "last_reviewed": "2026-07-26",
+      "review_due": "2027-07-26",
+      "coverage": {
+        "identity": "complete",
+        "strategy": "not_assessed",
+        "market_breadth": "complete",
+        "implementation": "corroborated",
+        "signal_horizon": "unresolved",
+        "benchmark_relationship": "not_assessed",
         "holdings_freshness": "not_available",
         "independent_methodology": "not_assessed"
       }
@@ -144,6 +160,17 @@
       "retrieved_at": "2026-07-18",
       "verification_status": "verified",
       "preservation_status": "preservation_unavailable",
+      "newer_version_status": "not_determined",
+      "link_check_status": "not_rechecked_in_sprint_3"
+    },
+    {
+      "source_id": "SRC-CTA-497K-20251101",
+      "title": "Simplify Managed Futures Strategy ETF Summary Prospectus",
+      "source_type": "primary_fund_document",
+      "effective_date": "2025-11-01",
+      "retrieved_at": "2026-07-26",
+      "verification_status": "verified",
+      "preservation_status": "preserved",
       "newer_version_status": "not_determined",
       "link_check_status": "not_rechecked_in_sprint_3"
     }

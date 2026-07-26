@@ -9,12 +9,13 @@ Last reviewed: 2026-07-26
 | Review model | Single-operator; logical actor `ACT-ETFCTA-OPERATOR-001` |
 | Independent second reviewer | Not appointed (`not_appointed`); mandatory only on the triggers in the Independence and Sponsorship Policy |
 | Affiliation | Not affiliated with, endorsed by, or operated by any ETF issuer |
-| Current public data release | 0.4.0 |
-| Current site release | 1.6.0 |
+| Current public data release | 0.5.0 |
+| Current site release | 1.7.0 |
 | ECS | 0.1.0 |
 | EAP | 0.1.0 |
-| Funds / sources / evidence / decisions / changes | 2 / 10 / 13 / 11 / 11 |
-| Covered funds | KMLM, DBMF |
+| Funds / sources / evidence / decisions / changes | 3 / 11 / 19 / 16 / 16 |
+| Covered funds | KMLM, DBMF, CTA |
+| Coverage policy | General governed acceptance rule (from data release 0.5.0); no fixed ticker allowlist |
 | Sponsorships | None recorded |
 | Relevant commercial contracts | None recorded |
 | Revenue surfaces active | None; monetization blocked until Phase 3 of the Strategic Asset Development Plan |

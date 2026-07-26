@@ -1,6 +1,6 @@
 {
   "projection_schema": "ETFCTA-PUBLIC-CHANGES-001-v0.1.0",
-  "release": "0.4.0",
+  "release": "0.5.0",
   "generated_from": "registry.json",
   "events": [
     {
@@ -246,6 +246,116 @@
       "sequence": 11,
       "memory_record_created_in_site_release": "1.1.0",
       "decision_origin_data_release": "0.4.0"
+    },
+    {
+      "event_id": "CHG-CTA-ADMISSION-012",
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "effective_date": "2026-07-26",
+      "recorded_at": "2026-07-26T14:00:00Z",
+      "dimension": "strategy_family",
+      "previous_value": null,
+      "new_value": "explicit_trend_following",
+      "previous_decision_id": null,
+      "new_decision_id": "DEC-CTA-SF-001",
+      "change_type": "initial_admission",
+      "trigger": "canonical_fund_admission",
+      "source_ids": [
+        "SRC-CTA-497K-20251101"
+      ],
+      "standard_version": "ECS-001-v0.1.0",
+      "recording_mode": "real_time",
+      "batch_id": "ETFCTA-ADMISSION-CTA-20260726",
+      "sequence": 12,
+      "memory_record_created_in_site_release": "1.7.0",
+      "decision_origin_data_release": "0.5.0"
+    },
+    {
+      "event_id": "CHG-CTA-ADMISSION-013",
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "effective_date": "2026-07-26",
+      "recorded_at": "2026-07-26T14:01:00Z",
+      "dimension": "market_breadth",
+      "previous_value": null,
+      "new_value": "multi_asset",
+      "previous_decision_id": null,
+      "new_decision_id": "DEC-CTA-MB-001",
+      "change_type": "initial_admission",
+      "trigger": "canonical_fund_admission",
+      "source_ids": [
+        "SRC-CTA-497K-20251101"
+      ],
+      "standard_version": "ECS-001-v0.1.0",
+      "recording_mode": "real_time",
+      "batch_id": "ETFCTA-ADMISSION-CTA-20260726",
+      "sequence": 13,
+      "memory_record_created_in_site_release": "1.7.0",
+      "decision_origin_data_release": "0.5.0"
+    },
+    {
+      "event_id": "CHG-CTA-ADMISSION-014",
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "effective_date": "2026-07-26",
+      "recorded_at": "2026-07-26T14:02:00Z",
+      "dimension": "implementation_route",
+      "previous_value": null,
+      "new_value": "direct_futures_with_commodity_subsidiary",
+      "previous_decision_id": null,
+      "new_decision_id": "DEC-CTA-IR-001",
+      "change_type": "initial_admission",
+      "trigger": "canonical_fund_admission",
+      "source_ids": [
+        "SRC-CTA-497K-20251101"
+      ],
+      "standard_version": "ECS-001-v0.1.0",
+      "recording_mode": "real_time",
+      "batch_id": "ETFCTA-ADMISSION-CTA-20260726",
+      "sequence": 14,
+      "memory_record_created_in_site_release": "1.7.0",
+      "decision_origin_data_release": "0.5.0"
+    },
+    {
+      "event_id": "CHG-CTA-ADMISSION-015",
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "effective_date": "2026-07-26",
+      "recorded_at": "2026-07-26T14:03:00Z",
+      "dimension": "directional_flexibility",
+      "previous_value": null,
+      "new_value": "long_short",
+      "previous_decision_id": null,
+      "new_decision_id": "DEC-CTA-DF-001",
+      "change_type": "initial_admission",
+      "trigger": "canonical_fund_admission",
+      "source_ids": [
+        "SRC-CTA-497K-20251101"
+      ],
+      "standard_version": "ECS-001-v0.1.0",
+      "recording_mode": "real_time",
+      "batch_id": "ETFCTA-ADMISSION-CTA-20260726",
+      "sequence": 15,
+      "memory_record_created_in_site_release": "1.7.0",
+      "decision_origin_data_release": "0.5.0"
+    },
+    {
+      "event_id": "CHG-CTA-ADMISSION-016",
+      "fund_id": "ETFCTA-FUND-US-CTA",
+      "effective_date": "2026-07-26",
+      "recorded_at": "2026-07-26T14:04:00Z",
+      "dimension": "signal_horizon",
+      "previous_value": null,
+      "new_value": "not_determinable_from_reviewed_sources",
+      "previous_decision_id": null,
+      "new_decision_id": "DEC-CTA-SH-001",
+      "change_type": "initial_admission",
+      "trigger": "canonical_fund_admission",
+      "source_ids": [
+        "SRC-CTA-497K-20251101"
+      ],
+      "standard_version": "ECS-001-v0.1.0",
+      "recording_mode": "real_time",
+      "batch_id": "ETFCTA-ADMISSION-CTA-20260726",
+      "sequence": 16,
+      "memory_record_created_in_site_release": "1.7.0",
+      "decision_origin_data_release": "0.5.0"
     }
   ]
 }
