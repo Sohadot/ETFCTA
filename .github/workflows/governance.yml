@@ -24,8 +24,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Check out the content commit
+      - name: Check out the attested content history
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          # The release gate inspects commit topology (HEAD^, diff-tree) to
+          # recognise the attestation-only commit, so full history is required
+          # and the real branch head must be used rather than the synthetic
+          # pull_request merge commit whose parent is the base branch.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
