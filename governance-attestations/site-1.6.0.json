@@ -1,0 +1,49 @@
+{
+  "site_release": "1.6.0",
+  "data_release": "0.4.0",
+  "subject_commit_sha": "3f29d86c94a98db2e6381733617fce572bea2921",
+  "attestation_commit_sha": null,
+  "gal_contract": "GAL-001-v0.1.0",
+  "checker_version": "0.1.0",
+  "versions": {
+    "validator": "0.1.0",
+    "schemas": "draft-2020-12+integrity-manifest",
+    "terms": "0.1.0",
+    "claims": "0.1.0",
+    "relationships": "0.1.0",
+    "evidence_standard": "EVS-001-v0.1.0",
+    "security_standard": "SSS-001-v0.1.0",
+    "release_standard": "RGS-001-v0.1.0"
+  },
+  "attested_at": "2026-07-26T06:57:13.997Z",
+  "gate_results": {
+    "content_governance": "pass",
+    "reference_integrity": "pass",
+    "knowledge_consistency": "pass",
+    "evidence_governance": "pass",
+    "ontology_governance": "pass",
+    "editorial_governance": "pass",
+    "technical_quality": "pass",
+    "security_supply_chain": "pass",
+    "release_governance": "pass"
+  },
+  "blocking_violations": 0,
+  "artifact_hash_algorithm": "sha256",
+  "artifact_hashes": {
+    "content_governance": "380f33ebd1f44195d570b7fa10fc023b5cfe52d99dc54c476bb916dcf15fd614",
+    "reference_integrity": "8180ff3f9d69224a9aef3d2d7169450c6d3a023126c945b267cd34f90a5bb794",
+    "knowledge_consistency": "15f6cdd125eb85559ebd863add64cbf1ae87bfcc4474b18273d37ee4648a0006",
+    "evidence_governance": "9b07fc3a33585dfac5c8ec88a4d6d31e8aa8e88fb390f599703a89710d61442d",
+    "ontology_governance": "0eeb885d1f35f5e95662665b0120617ddd89b9cc13e704553fafc0d6c7793310",
+    "editorial_governance": "d3ccef51a3fd89a3f828f8082910fdfcba31cbc40e5e97e94dbbb901e10ab631",
+    "technical_quality": "13d8dc48b98bd64c6fa75e796279c5b63cd745edf24fb03d54eb56008b77e77d",
+    "security_supply_chain": "6ccb40e4f49c0d5b1d04dc8640e55fef2dc303718c7da4b10a7c29b1b9d81580"
+  },
+  "integrity_manifest_sha256": "ddba8b5340465c049fb09a9bc2d68b68717de866a03162423ef4e01990367fc3",
+  "external_link_summary": {
+    "reachable": 6,
+    "rate_limited": 2,
+    "redirected": 2
+  },
+  "commit_signature_status": "not_measured"
+}
