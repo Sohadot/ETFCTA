@@ -24,4 +24,5 @@ for (const name of context.releaseGate.required_checks) {
 }
 console.log(context.releaseGate.production_admission_authorized ? `AUTHORIZED ${context.releaseGate.sprint_0d_status}.` : 'BLOCKED — production admission remains unauthorized.');
 if (!report.passed) process.exit(1);
-console.log('ETFCTA release gate passed. Public registry contains exactly two funds: KMLM and DBMF.');
+const registryForCount = await load('data/registry.json');
+console.log(`ETFCTA release gate passed. Public registry contains ${registryForCount.funds.length} governed funds: ${registryForCount.funds.map((f) => f.ticker).join(', ')}.`);

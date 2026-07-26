@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { findPublicExportLeaks, validatePublicExportShape } from '../validation/public-export-validator.mjs';
 import { validateSchema } from '../validation/schema-subset.mjs';
-const paths=['data/funds/kmlm.json','data/funds/dbmf.json'];
+const registry=JSON.parse(await readFile('data/registry.json','utf8'));
+const paths=registry.funds.map((fund)=>`data/funds/${fund.ticker.toLowerCase()}.json`);
 const schema=JSON.parse(await readFile('schemas/public-export.schema.json','utf8'));
-for(const path of paths){const value=JSON.parse(await readFile(path,'utf8'));const errors=[...validateSchema(value,schema,path),...validatePublicExportShape(value)];if(errors.length){console.error(`${path}\n${errors.join('\n')}`);process.exit(1)}}
-const releasePath='data/releases/0.4.0.json';
+for(const path of paths){let value;try{value=JSON.parse(await readFile(path,'utf8'));}catch{console.error(`${path}\nmissing public export for a published fund`);process.exit(1)}const errors=[...validateSchema(value,schema,path),...validatePublicExportShape(value)];if(errors.length){console.error(`${path}\n${errors.join('\n')}`);process.exit(1)}}
+const releasePath=`data/releases/${registry.release}.json`;
 const releaseValue=JSON.parse(await readFile(releasePath,'utf8'));
 const releaseErrors=findPublicExportLeaks(releaseValue);
 if(releaseValue.projection_schema!=='ETFCTA-PUBLIC-RELEASE-001-v0.1.0') releaseErrors.push('$.projection_schema: invalid public release projection');

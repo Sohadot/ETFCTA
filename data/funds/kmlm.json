@@ -1,6 +1,6 @@
 {
   "projection_schema": "ETFCTA-PUBLIC-EXPORT-001-v0.1.0",
-  "release": "0.4.0",
+  "release": "0.5.0",
   "generated_from": "../registry.json",
   "fund": {
     "record_id": "ETFCTA-FUND-US-KMLM",

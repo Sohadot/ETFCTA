@@ -50,15 +50,30 @@ export function validateRegistry({ registry, schemas, rules, reviewWindows, voca
   const productionAdmission = registry.registry_id === 'ETFCTA';
   push(checks, 'benchmark_claim_guard', !registry.decisions.some((d) => ['sg_cta_index_tracking','tracks_sg_cta_index'].includes(d.result)), 'Unsupported SG CTA Index tracking result is prohibited.');
   push(checks, 'implementation_route_guard', !registry.decisions.some((d) => ['total_return_swaps','swaps_only'].includes(d.result)), 'Swap-only implementation is not supported by an active governing-route rule.');
-  const dbmf = registry.funds.find((f) => f.ticker === 'DBMF');
-  const dbmfEvidence = registry.evidence.filter((e) => e.evidence_id.startsWith('EVD-DBMF-'));
-  const dbmfDecisions = registry.decisions.filter((d) => d.fund_id === dbmf?.record_id);
-  push(checks, 'canonical_real_admission', !productionAdmission || registry.funds.length === 2 && registry.funds.some((f) => f.ticker === 'KMLM') && dbmf, 'Sprint 0D must publish exactly KMLM and DBMF.');
-  push(checks, 'canonical_real_admission', !productionAdmission || registry.sources.filter((s) => s.source_id.startsWith('SRC-DBMF-') && s.verification_status === 'verified').length >= 4, 'DBMF requires at least four verified primary sources.');
-  push(checks, 'canonical_real_admission', !productionAdmission || dbmfEvidence.filter((e) => e.admission?.state === 'admitted').length >= 5, 'DBMF requires at least five admitted evidence records.');
-  push(checks, 'canonical_real_admission', !productionAdmission || dbmfDecisions.filter((d) => ['confirmed','provisional'].includes(d.decision_status)).length >= 3, 'DBMF requires at least three governed decisions.');
-  push(checks, 'canonical_real_admission', !productionAdmission || Object.values(dbmf?.dimensions ?? {}).some((d) => ['not_disclosed','not_applicable','conflicting_evidence'].includes(d.knowledge_state)), 'DBMF requires an explicit unknown or conflict state.');
-  push(checks, 'canonical_real_admission', !productionAdmission || !dbmfDecisions.some((d) => ['sg_cta_index_tracking','tracks_sg_cta_index'].includes(d.result)), 'Unsupported SG CTA Index tracking result is prohibited.');
+  // General governed acceptance rule (from data release 0.5.0 onward). The
+  // two-fund restriction was a bounded generalization test, not a permanent
+  // coverage policy: publication eligibility is determined by evidence
+  // admission and release governance, not by a fixed ticker allowlist. Every
+  // published fund must carry a verified legal identity, an accepted primary
+  // source, admitted evidence, decisions derived from active ECS rules, at
+  // least one classified dimension, and a future review — while declared
+  // unknowns remain first-class results.
+  push(checks, 'unique_ids', new Set(registry.funds.map((f) => f.ticker)).size === registry.funds.length, 'Fund tickers must be unique.');
+  if (productionAdmission) for (const fund of registry.funds) {
+    const label = fund.ticker ?? fund.record_id;
+    const fundDecisions = registry.decisions.filter((d) => d.fund_id === fund.record_id);
+    const evidenceIds = new Set(fundDecisions.flatMap((d) => d.evidence_ids));
+    const fundEvidence = registry.evidence.filter((e) => evidenceIds.has(e.evidence_id));
+    const sourceIds = new Set([...(fund.identity_source_ids ?? []), ...fundEvidence.map((e) => e.source_id)]);
+    const verifiedSources = registry.sources.filter((s) => sourceIds.has(s.source_id) && s.verification_status === 'verified');
+    const governedDecisions = fundDecisions.filter((d) => ['confirmed','provisional'].includes(d.decision_status));
+    push(checks, 'canonical_real_admission', Boolean(fund.legal_name && fund.jurisdiction && fund.exchange) && (fund.identity_source_ids?.length ?? 0) >= 1, `${label}: a published fund requires a verified legal identity and at least one identity source.`);
+    push(checks, 'canonical_real_admission', verifiedSources.length >= 1, `${label}: a published fund requires at least one verified primary source.`);
+    push(checks, 'canonical_real_admission', fundEvidence.filter((e) => e.admission?.state === 'admitted').length >= 1, `${label}: a published fund requires at least one admitted evidence record.`);
+    push(checks, 'canonical_real_admission', governedDecisions.length >= 1 && governedDecisions.every((d) => rules.rules.some((r) => r.rule_id === d.rule_id && r.version === d.rule_version && r.status === 'active')), `${label}: a published fund requires governed decisions derived from active ECS rules.`);
+    push(checks, 'canonical_real_admission', Object.keys(fund.dimensions ?? {}).length >= 1, `${label}: a published fund requires at least one classified dimension.`);
+    push(checks, 'canonical_real_admission', Boolean(fund.next_review_due && fund.last_reviewed) && Date.parse(`${fund.next_review_due}T00:00:00Z`) > Date.parse(`${fund.last_reviewed}T00:00:00Z`), `${label}: a published fund requires a future review date.`);
+  }
   for (const [kind, records] of Object.entries(collections)) for (const record of records ?? []) {
     const id = record[idField[kind]];
     push(checks, 'unique_ids', Boolean(id) && !ids.has(id), `Duplicate or missing ${kind} ID: ${id ?? '(missing)'}.`); ids.set(id, kind);
@@ -116,7 +131,7 @@ export function validateRegistry({ registry, schemas, rules, reviewWindows, voca
     push(checks, 'append_only_change', change.change_type !== 'correction' || Boolean(change.previous_decision_id), `${change.event_id}: correction requires previous decision.`);
     push(checks, 'append_only_change', change.change_type !== 'correction' || Boolean(change.correction_metadata), `${change.event_id}: correction metadata is required.`);
     push(checks, 'append_only_change', change.change_type !== 'initial_admission' || change.previous_value === null && change.previous_decision_id === null && Boolean(change.new_value && change.new_decision_id), `${change.event_id}: initial admission must begin from a null state.`);
-    push(checks, 'append_only_change', change.change_type !== 'initial_admission' || change.recording_mode === 'retrospective_initialization' && change.batch_id === 'ETFCTA-MEMORY-INIT-20260718', `${change.event_id}: initialized memory requires explicit retrospective batch metadata.`);
+    push(checks, 'append_only_change', change.change_type !== 'initial_admission' || (['retrospective_initialization','real_time'].includes(change.recording_mode) && Boolean(change.batch_id)), `${change.event_id}: initial admission requires a recording mode and batch id.`);
   }
   const initialized = registry.changes.filter((change) => change.change_type === 'initial_admission');
   push(checks, 'append_only_change', new Set(initialized.map((change) => change.sequence)).size === initialized.length, 'Initial-admission sequence values must be unique.');

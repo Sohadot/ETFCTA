@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 2B — Third Governed Fund (CTA) and General Acceptance Rule — site release 1.7.0 — 2026-07-26
+
+- Admitted the third governed fund, CTA (Simplify Managed Futures Strategy ETF), from its SEC summary prospectus (Form 497K) preserved by content hash: explicit trend following, multi-asset, direct futures with a wholly-owned Cayman commodity subsidiary, long/short, and an explicit signal-horizon unknown. Management mode is deliberately not classified because the reviewed source does not state active management explicitly.
+- Lifted the two-fund lock into a general governed acceptance rule: a fund publishes only with a verified legal identity, an accepted primary source, admitted evidence, decisions derived from active ECS rules, at least one classified dimension, a future review, and a unique ticker. "The two-fund restriction was a bounded generalization test, not a permanent coverage policy. From data release 0.5.0 onward, publication eligibility is determined by evidence admission and release governance, not by a fixed ticker allowlist."
+- Generalized the public-export and public-file gates to derive dynamically from `data/registry.json`, removing hand-maintained ticker lists in `check-public-exports` and `run-governance-gates`.
+- Added a coverage-admission negative/positive suite (`tests/coverage-admission-suite.mjs`) rejecting a fund without a source pack, a candidate-only fund, a fund without a future review, a ticker collision, a missing public export, and a dossier that drops a governed decision — while accepting the multi-fund registry with no hard-coded count.
+- Published the CTA dossier, evidence trail, and change timeline with structured data; updated the registry, home, changes, and methodology-gap surfaces and the governed count claims (three funds, sixteen initial admission events, four open gaps).
+- Raised data release to 0.5.0 and site release to 1.7.0. Scope held: only CTA admitted; no performance, ranking, SEO, monetization, or new bilateral comparison object.
+
 ## Phase 1 — Dossier Depth, Parity, and Operator Identity — site release 1.6.0 — 2026-07-26
 
 - Deepened the KMLM and DBMF dossiers and evidence trails into fully evidence-linked reference objects: each ECS decision now carries its rule, evidence records (including corroborating records), rule-derived reasoning, source locators, knowledge state, and explicit limits; trails publish every admitted evidence record.
