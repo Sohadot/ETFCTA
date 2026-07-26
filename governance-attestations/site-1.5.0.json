@@ -1,7 +1,7 @@
 {
   "site_release": "1.5.0",
   "data_release": "0.4.0",
-  "subject_commit_sha": "8366b88915df7ccbbb9d3a4b0b5ed884c3a10828",
+  "subject_commit_sha": "02cc3b7b97f202e6b04e5d767f2c953028432581",
   "attestation_commit_sha": null,
   "gal_contract": "GAL-001-v0.1.0",
   "checker_version": "0.1.0",
@@ -15,7 +15,7 @@
     "security_standard": "SSS-001-v0.1.0",
     "release_standard": "RGS-001-v0.1.0"
   },
-  "attested_at": "2026-07-26T05:34:17.225Z",
+  "attested_at": "2026-07-26T06:29:42.832Z",
   "gate_results": {
     "content_governance": "pass",
     "reference_integrity": "pass",
@@ -30,14 +30,14 @@
   "blocking_violations": 0,
   "artifact_hash_algorithm": "sha256",
   "artifact_hashes": {
-    "content_governance": "68fdd13a236d2d58dc13cf6f1a51c59c4bd41280dfa4beeae94ef9d655a35a80",
-    "reference_integrity": "ae79afefc0acb07c30745aa57f39c6bc84ea410e3db7962210c2fb0524389428",
-    "knowledge_consistency": "c123c9265acff2055cda68bbcb8efe82276d5fe5f298992736927ab1fb5f8481",
-    "evidence_governance": "e1e5a0778cacdda7b03d5c6d5c7a418b83b78b3f4f52204994973882d8bcea9f",
-    "ontology_governance": "eb82ec50fa566e74b22e08fa9f3461b9a308a0b8f7e66f48cecc869813d2dc47",
-    "editorial_governance": "be17f6d7a80889181017e59959d8f0551c8845b08c62cffb8b3e6ff04aa29f8b",
-    "technical_quality": "b0a848338ecf657399293bfbdfe500aef84e93c8edf1a0025809826a22fc2190",
-    "security_supply_chain": "5ede6d92914592bb555448f38cff0de8e66e41bb9d3d5b01c74e3705ad8157a4"
+    "content_governance": "b5d7d18fab467dcc15adcaae5b51bc9873f1c98d69f8eaaa10e147a00f70e244",
+    "reference_integrity": "294eeffaad70dca89c4cc2d988b89199c6434baafa30fead46ad22ca9438a039",
+    "knowledge_consistency": "3f56b1f0380d0a707a7bd23f30133c6410fabf12daeb232d0d5c9da18c431948",
+    "evidence_governance": "9a3e8856ac8c7277523eda60ff99386884b91549581230a1461bf83aa846c61c",
+    "ontology_governance": "eea17f9fa1cc7e69b3d9739404bc234ca06e1b2d9a5ad1a20ce2db47d070258a",
+    "editorial_governance": "085280b1d14315b974b60e3ac8f71b821f760e99532f895321e5cbac707fd6f8",
+    "technical_quality": "801a239f830240adb533732cf12a5c13835fcfe38f0eb5549bc462692d017be7",
+    "security_supply_chain": "5d4880d6533daf7f96fcd81f88457c0bc1a04c35a0a6df4c682921f3704303cb"
   },
   "integrity_manifest_sha256": "67bd21d503ab95490298fa278cc927c6ee091a84ad187f4bba9ca11a8c0e6385",
   "external_link_summary": {
