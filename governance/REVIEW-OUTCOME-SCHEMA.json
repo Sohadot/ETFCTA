@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://etfcta.example/governance/REVIEW-OUTCOME-SCHEMA.json",
+  "title": "ETFCTA independent review outcome record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "review_id",
+    "target_kind",
+    "target_id",
+    "triggers",
+    "reviewer_identity",
+    "qualification_basis",
+    "conflict_present",
+    "conflict_disclosure",
+    "scope_reviewed",
+    "evidence_reviewed",
+    "agreement",
+    "reasoning",
+    "limitations",
+    "date",
+    "approval_record",
+    "outcome"
+  ],
+  "properties": {
+    "review_id": {"type": "string", "pattern": "^IRV-[A-Z0-9-]+$"},
+    "target_kind": {"enum": ["decision", "change"]},
+    "target_id": {"type": "string", "pattern": "^(DEC|CHG)-[A-Z0-9-]+$"},
+    "triggers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["source_conflict", "material_correction", "ecs_amendment", "legal_or_regulatory_sensitivity", "issuer_objection", "paid_classification_report", "commercial_relationship"]}},
+    "reviewer_identity": {"type": "string", "minLength": 1},
+    "qualification_basis": {"type": "string", "minLength": 1},
+    "conflict_present": {"type": "boolean"},
+    "conflict_disclosure": {"type": "string", "minLength": 1},
+    "scope_reviewed": {"type": "string", "minLength": 1},
+    "evidence_reviewed": {"type": "array", "items": {"type": "string"}},
+    "agreement": {"enum": ["agree", "partial", "disagree"]},
+    "reasoning": {"type": "string", "minLength": 1},
+    "limitations": {"type": "array", "items": {"type": "string"}},
+    "date": {"type": "string", "format": "date"},
+    "approval_record": {"type": "string", "minLength": 1},
+    "outcome": {"enum": ["approved", "approved_with_limitations", "changes_required", "not_resolved", "recused"]}
+  }
+}

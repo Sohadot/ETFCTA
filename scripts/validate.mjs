@@ -12,7 +12,8 @@ const context = {
   schemas,
   rules: await load('protocol/rules.json'), reviewWindows: await load('protocol/review-windows.json'),
   vocab: await load('spec/vocabularies.json'), ontology: await load('reference/ontology.json'),
-  glossary: await load('reference/glossary.json'), releaseGate: await load('protocol/release-gate.json')
+  glossary: await load('reference/glossary.json'), releaseGate: await load('protocol/release-gate.json'),
+  reviewRegister: await load('governance/independent-review-register.json'), reviewSchema: await load('governance/REVIEW-OUTCOME-SCHEMA.json')
 };
 const fixtures = await runFixtureSuite(context, root);
 const report = validateRegistry({ registry: await load('data/registry.json'), ...context, fixturePassed: fixtures.validPassed, negativeTestsPassed: fixtures.negativePassed });

@@ -18,6 +18,7 @@
     "confidence": {"enum": ["low", "moderate", "high"]},
     "sufficiency_result":{"enum":["pass","conditional","fail","conflict"]},
     "limitations": {"type": "array", "items": {"type": "string"}},
+    "review_triggers": {"type": "array", "uniqueItems": true, "items": {"enum": ["source_conflict", "material_correction", "ecs_amendment", "legal_or_regulatory_sensitivity", "issuer_objection", "paid_classification_report", "commercial_relationship"]}},
     "decided_at": {"type": "string", "format": "date"},
     "review_due": {"type": "string", "format": "date"},
     "workflow": {

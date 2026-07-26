@@ -20,9 +20,9 @@ export function deriveSufficiency(decision, registry, rule) {
   return pass ? 'pass' : 'fail';
 }
 
-export function validateRegistry({ registry, schemas, rules, reviewWindows, vocab, ontology, glossary, releaseGate, fixturePassed = false, negativeTestsPassed = false }) {
+export function validateRegistry({ registry, schemas, rules, reviewWindows, vocab, ontology, glossary, releaseGate, reviewRegister = { reviews: [] }, reviewSchema = null, fixturePassed = false, negativeTestsPassed = false }) {
   const checkNames = releaseGate.required_checks;
-  const implemented = ['canonical_real_admission','benchmark_claim_guard','implementation_route_guard','schema_validity','unique_ids','referential_integrity','source_identity','source_preservation','bounded_evidence','admission_history','active_rule','evidence_sufficiency','review_window','decision_status_derivation','decision_roles','fund_decision_ownership','append_only_change','standard_version','protocol_version','canonical_fixture','negative_tests'];
+  const implemented = ['canonical_real_admission','benchmark_claim_guard','implementation_route_guard','schema_validity','unique_ids','referential_integrity','source_identity','source_preservation','bounded_evidence','admission_history','active_rule','evidence_sufficiency','review_window','decision_status_derivation','decision_roles','fund_decision_ownership','append_only_change','standard_version','protocol_version','independent_review','canonical_fixture','negative_tests'];
   const checks = Object.fromEntries(implemented.map((name) => [name, makeCheck()]));
   const collections = { fund: registry.funds, source: registry.sources, evidence: registry.evidence, decision: registry.decisions, change: registry.changes };
   const idField = { fund:'record_id', source:'source_id', evidence:'evidence_id', decision:'decision_id', change:'event_id' };
@@ -135,6 +135,37 @@ export function validateRegistry({ registry, schemas, rules, reviewWindows, voca
   }
   const initialized = registry.changes.filter((change) => change.change_type === 'initial_admission');
   push(checks, 'append_only_change', new Set(initialized.map((change) => change.sequence)).size === initialized.length, 'Initial-admission sequence values must be unique.');
+
+  // Independent-review gate. A review-triggering state may not publish without a
+  // valid, independent, approving review. Triggers are auto-detected from data
+  // (source conflict, correction, ECS amendment) and may also be declared on a
+  // decision or change via review_triggers (legal or regulatory sensitivity,
+  // issuer objection, paid classification report, commercial relationship).
+  const reviews = reviewRegister?.reviews ?? [];
+  const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
+  const publishing = new Set(['approved', 'approved_with_limitations']);
+  const classifierOf = (decisionId) => registry.decisions.find((d) => d.decision_id === decisionId)?.workflow?.actions?.find((a) => a.role === 'classifier')?.actor_id;
+  for (const review of reviews) {
+    if (reviewSchema) validateSchema(review, reviewSchema, `review ${review.review_id ?? '(missing id)'}`).forEach((error) => push(checks, 'independent_review', false, error));
+    if (review.conflict_present === true && !nonEmpty(review.conflict_disclosure)) push(checks, 'independent_review', false, `${review.review_id}: a declared conflict requires a disclosure.`);
+    if (!nonEmpty(review.scope_reviewed) || !nonEmpty(review.reasoning)) push(checks, 'independent_review', false, `${review.review_id}: a review requires a scope and a rationale.`);
+    if (publishing.has(review.outcome) && !(review.evidence_reviewed?.length)) push(checks, 'independent_review', false, `${review.review_id}: an approving review requires a reviewed evidence trail.`);
+    if (publishing.has(review.outcome) && review.conflict_present === true) push(checks, 'independent_review', false, `${review.review_id}: a reviewer with a conflict must recuse and cannot authorize publication.`);
+    if (review.outcome === 'approved' && review.agreement === 'disagree') push(checks, 'independent_review', false, `${review.review_id}: an approved outcome cannot record disagreement.`);
+    if (review.target_kind === 'decision') { const clf = classifierOf(review.target_id); if (clf && review.reviewer_identity === clf) push(checks, 'independent_review', false, `${review.review_id}: the reviewer is the classifier of the reviewed decision.`); }
+  }
+  const validApproval = (review, kind, id) => publishing.has(review.outcome)
+    && review.conflict_present === false && nonEmpty(review.conflict_disclosure)
+    && nonEmpty(review.scope_reviewed) && nonEmpty(review.reasoning) && (review.evidence_reviewed?.length > 0)
+    && !(review.outcome === 'approved' && review.agreement === 'disagree')
+    && !(kind === 'decision' && review.reviewer_identity === classifierOf(id));
+  const triggered = [];
+  for (const d of registry.decisions) { const set = new Set(d.review_triggers ?? []); if (d.sufficiency_result === 'conflict') set.add('source_conflict'); if (set.size) triggered.push({ kind: 'decision', id: d.decision_id, triggers: set }); }
+  for (const c of registry.changes) { const set = new Set(c.review_triggers ?? []); if (c.change_type === 'correction') set.add('material_correction'); if (c.change_type === 'rule_changed') set.add('ecs_amendment'); if (set.size) triggered.push({ kind: 'change', id: c.event_id, triggers: set }); }
+  for (const entity of triggered) {
+    const approvals = reviews.filter((r) => r.target_id === entity.id && r.target_kind === entity.kind && validApproval(r, entity.kind, entity.id));
+    push(checks, 'independent_review', approvals.length >= 1, `${entity.id}: a review-triggering state (${[...entity.triggers].join(', ')}) requires a valid independent approving review.`);
+  }
   checks.canonical_fixture.passed = fixturePassed; if (!fixturePassed) checks.canonical_fixture.errors.push('Canonical synthetic fixture did not pass.');
   checks.negative_tests.passed = negativeTestsPassed; if (!negativeTestsPassed) checks.negative_tests.errors.push('Negative test suite did not pass.');
   return { passed: checkNames.every((name) => checks[name]?.passed), checks };
