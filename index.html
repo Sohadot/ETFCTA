@@ -4,10 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="ETFCTA is an open, evidence-linked classification registry for managed-futures ETFs.">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
   <link rel="canonical" href="https://etfcta.com/">
-  <meta property="og:title" content="ETFCTA — Verifiable classification memory"><meta property="og:description" content="Evidence-linked structural classification for managed-futures ETFs."><meta property="og:type" content="website"><meta property="og:url" content="https://etfcta.com/">
+  <meta property="og:site_name" content="ETFCTA"><meta property="og:title" content="ETFCTA — Verifiable classification memory"><meta property="og:description" content="Evidence-linked structural classification for managed-futures ETFs."><meta property="og:type" content="website"><meta property="og:url" content="https://etfcta.com/">
+  <meta name="twitter:card" content="summary"><meta name="twitter:title" content="ETFCTA — Verifiable classification memory"><meta name="twitter:description" content="Evidence-linked structural classification for managed-futures ETFs.">
   <title>ETFCTA — Verifiable classification memory</title>
   <link rel="stylesheet" href="assets/styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://etfcta.com/#organization",
+        "name": "ETFCTA",
+        "url": "https://etfcta.com/",
+        "description": "Independent, governed category-intelligence source for managed-futures ETF structure, evidence, and change. Not affiliated with, endorsed by, or operated by any ETF issuer.",
+        "knowsAbout": ["Managed futures ETFs", "Commodity trading advisor strategies", "Trend following", "ETF structural classification"]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://etfcta.com/#website",
+        "url": "https://etfcta.com/",
+        "name": "ETFCTA",
+        "description": "Verifiable classification memory for managed-futures ETFs.",
+        "publisher": {"@id": "https://etfcta.com/#organization"},
+        "inLanguage": "en"
+      },
+      {
+        "@type": "Dataset",
+        "@id": "https://etfcta.com/#registry",
+        "name": "ETFCTA Managed Futures ETF Classification Registry",
+        "description": "Evidence-linked structural classification of managed-futures ETFs. Each dimension is derived under a named, versioned rule and traceable to a preserved primary source. Structural only; no performance, ranking, or suitability claim.",
+        "url": "https://etfcta.com/registry/",
+        "keywords": ["managed futures", "CTA", "ETF classification", "trend following", "evidence"],
+        "isAccessibleForFree": true,
+        "creator": {"@id": "https://etfcta.com/#organization"},
+        "distribution": [
+          {"@type": "DataDownload", "encodingFormat": "application/json", "contentUrl": "https://etfcta.com/data/registry.json"}
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>

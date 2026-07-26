@@ -255,3 +255,15 @@ This log records sovereign product, standard, evidence, publication, and indepen
 - **Affected files:** `governance/*STANDARD.md`, `security/`, `integrity/`, `scripts/release.mjs`, `scripts/check-external-links.mjs`, `tests/release-gate-suite.mjs`
 - **Evidence of implementation:** Nine passing gate reports, 15 rejected 4D fixtures, integrity verification, and committed site 1.5.0 attestation.
 - **Supersedes / superseded by:** Completes Sprints 4A–4D under DEC-ETFCTA-017 / None
+
+## DEC-ETFCTA-021 — Manage the asset toward reference infrastructure under governed strategy
+
+- **Date:** 2026-07-26
+- **Status:** Ratified
+- **Context:** The asset holds a complete governance and integrity spine but only two admitted funds, no income, a single operator, and no independent second review. A management mandate called for it to become a strategic, sovereign, reference-grade, trustworthy, and income-generating digital asset without weakening its credibility.
+- **Decision:** Adopt a Strategic Asset Development Plan and a Value Capture and Monetization Standard (VCM-001), both subordinate to the Category Intelligence Charter; define the mandated properties as testable states with owning gates; and harden the reproducibility of the verification pipeline before any expansion or monetization.
+- **Rationale:** Credibility is the asset's only real capital. "Sovereign" and "reference" are earned by traceability and adoption, not declared; income must be gated behind coverage and independence so it never trades long-run sovereignty for short-run cash. The green verification path must be reproducible off one machine before growth begins.
+- **Consequences:** Monetization is blocked until Phase 3 (after coverage and independence gates); every revenue surface carries a classification firewall (VCM-R01); the external-link observation step is wired into `verify:all` and enforced in a SHA-pinned, least-privilege CI workflow; structured data and a responsible-disclosure policy are published; no data release or new public route is created by this increment.
+- **Affected files:** `governance/STRATEGIC-ASSET-DEVELOPMENT-PLAN.md`, `governance/VALUE-CAPTURE-AND-MONETIZATION-STANDARD.md`, `.github/workflows/governance.yml`, `package.json`, `index.html`, `SECURITY.md`, `README.md`, `CHANGELOG.md`
+- **Evidence of implementation:** All nine GAL gates green on a clean re-attested commit; `npm run verify:all` reproduces the release path; site release 1.5.0 re-attested with no data-release change.
+- **Supersedes / superseded by:** Opens the asset-management phase after DEC-ETFCTA-020 / None

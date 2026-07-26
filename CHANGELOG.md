@@ -1,5 +1,15 @@
 # Changelog
 
+## Asset Management — Strategic Direction and Pipeline Hardening — 2026-07-26
+
+- Added the Strategic Asset Development Plan: the conceptual thesis, contextual frame, the four mandated properties (deterministic, reference, sovereign, trustworthy) defined as testable states with owning gates, and a gate-bound phased roadmap.
+- Added the Value Capture and Monetization Standard (VCM-001): a classification firewall, permitted revenue surfaces each behind a coverage-and-independence gate, prohibited actions, and a Phase-3 activation gate.
+- Fixed the red-by-default validation pipeline: the external-link observation step feeding the evidence gate (EVS-R04/R06) was not wired into any command; added `check:external-links` and `verify:all` scripts.
+- Added a SHA-pinned, least-privilege GitHub Actions workflow that reproduces the release-verification path in CI, closing the SSS-R05 intent that had no committed workflow.
+- Added structured data (Organization / WebSite / Dataset JSON-LD), robots, and Open Graph / Twitter metadata to the home route for machine-consumable reference positioning.
+- Added a responsible-disclosure Security Policy routed to the public challenge protocol.
+- No data release change (still 0.4.0) and no new public route; site release remains 1.5.0 and was re-attested to the new content commit.
+
 ## Sprint 4D — Evidence, Security, Release and Metrics — site release 1.5.0 — 2026-07-18
 
 - Enforced evidence governance, security and supply-chain, and release governance to complete all nine GAL gates.
