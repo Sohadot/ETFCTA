@@ -4,11 +4,11 @@
   "subject": {
     "site_release": "1.8.1",
     "data_release": "0.5.0",
-    "governed_tree_sha256": "118a0dae1e7311cc08919d625e92738a5827cf5c62de8e3d3f0bcfac2deffada",
-    "integrity_manifest_sha256": "0d2e3287d86a557417b09ad65cbcf5c60c6daeb35e3925c8885582d73b05a7dc",
+    "governed_tree_sha256": "c08a6dab54c2c5f3b2c39206cc3fcc7b0cf5853d86dd5629808d48ccbf23752c",
+    "integrity_manifest_sha256": "c86ae1879cca663892649bc83bc6ea9f423f4213adc6cd9d7d7be5c9f11e44eb",
     "release_manifest_sha256": "96f40dc0a1f99f7fff0b2809cb73208ecf3097be1dec189aa1356c3aabcd7fa2"
   },
-  "source_commit_sha": "ddb2f7415e181924ebeb91d961b08190676ae0e1",
+  "source_commit_sha": "6e7ebc3472752c187ec085643935d0dc5631cb11",
   "attestation_commit_sha": "self",
   "gal_contract": "GAL-001-v0.1.0",
   "checker_version": "0.1.0",
@@ -22,7 +22,7 @@
     "security_standard": "SSS-001-v0.1.0",
     "release_standard": "RGS-001-v0.1.0"
   },
-  "attested_at": "2026-12-05T13:21:15.539Z",
+  "attested_at": "2026-12-05T14:05:07.600Z",
   "gate_results": {
     "content_governance": "pass",
     "reference_integrity": "pass",
