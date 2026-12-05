@@ -11,7 +11,7 @@ Last reviewed: 2026-07-26
 | Independent review capability | Operational in governance and code (IRS-001): blocking `independent_review` gate, reviewer qualification profile, conflict disclosure, second-review checklist, outcome schema, and decision boundary. No reviewer appointed and no review recorded; the register is empty and blocks any triggered state until a valid review exists |
 | Affiliation | Not affiliated with, endorsed by, or operated by any ETF issuer |
 | Current public data release | 0.5.0 |
-| Current site release | 1.7.0 |
+| Current site release | 1.8.0 |
 | ECS | 0.1.0 |
 | EAP | 0.1.0 |
 | Funds / sources / evidence / decisions / changes | 3 / 11 / 19 / 16 / 16 |
