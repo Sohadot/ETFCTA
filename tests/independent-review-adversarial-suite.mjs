@@ -733,5 +733,177 @@ for (const [label, mutate] of [
   );
 }
 
+// C-3 final — stale intermediate resolution must not satisfy current authorization
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-C3F-BLOCK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-C3F-BLOCK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveAStale = baseReview(r, {
+    review_id: 'IRV-C3F-RES-A-STALE',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-C3F-BLOCK-A',
+    objection_dispositions: ['Resolved BLOCK-A against subject revision A.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  r.decisions.find((d) => d.decision_id === TARGET).reasoning_summary = 'Subject revision B after BLOCK-A resolution.';
+  const resolveBCurrent = baseReview(r, {
+    review_id: 'IRV-C3F-RES-B',
+    recorded_at: '2026-07-29T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-C3F-BLOCK-B',
+    objection_dispositions: ['Resolved BLOCK-B against current subject revision B.'],
+    outcome: 'approved',
+    agreement: 'agree',
+    target_content_digest: digestFor(r, 'decision', TARGET)
+  });
+  assertError(
+    'C3F stale resolution A plus current resolution B is rejected',
+    r,
+    appointedRegister([blockA, blockB, resolveAStale, resolveBCurrent]),
+    'requires valid independent approving review coverage'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-C3F-MISS-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-C3F-MISS-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveBOnly = baseReview(r, {
+    review_id: 'IRV-C3F-RES-B-ONLY',
+    recorded_at: '2026-07-28T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-C3F-MISS-B',
+    objection_dispositions: ['Resolved only BLOCK-B; BLOCK-A never resolved.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  assertError(
+    'C3F missing resolution A plus current resolution B is rejected',
+    r,
+    appointedRegister([blockA, blockB, resolveBOnly]),
+    'requires valid independent approving review coverage'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-C3F-OK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-C3F-OK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveA = baseReview(r, {
+    review_id: 'IRV-C3F-OK-RES-A',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-C3F-OK-A',
+    objection_dispositions: ['Current-eligible resolution of BLOCK-A.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  const resolveB = baseReview(r, {
+    review_id: 'IRV-C3F-OK-RES-B',
+    recorded_at: '2026-07-28T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-C3F-OK-B',
+    objection_dispositions: ['Current-eligible resolution of BLOCK-B.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  pos(
+    'C3F current valid resolutions A and B are accepted',
+    r,
+    appointedRegister([blockA, blockB, resolveA, resolveB])
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-C3F-RENEW-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-C3F-RENEW-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveAStale = baseReview(r, {
+    review_id: 'IRV-C3F-RENEW-A-STALE',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-C3F-RENEW-A',
+    objection_dispositions: ['Historical resolution of BLOCK-A against revision A.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  r.decisions.find((d) => d.decision_id === TARGET).reasoning_summary = 'Subject revision B; renew BLOCK-A resolution.';
+  const resolveACurrent = baseReview(r, {
+    review_id: 'IRV-C3F-RENEW-A-CUR',
+    recorded_at: '2026-07-29T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-C3F-RENEW-A',
+    objection_dispositions: ['Renewed BLOCK-A resolution against current subject revision B.'],
+    outcome: 'approved',
+    agreement: 'agree',
+    target_content_digest: digestFor(r, 'decision', TARGET)
+  });
+  const resolveBCurrent = baseReview(r, {
+    review_id: 'IRV-C3F-RENEW-B-CUR',
+    recorded_at: '2026-07-29T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-C3F-RENEW-B',
+    objection_dispositions: ['Current BLOCK-B resolution; historical stale BLOCK-A retained.'],
+    outcome: 'approved',
+    agreement: 'agree',
+    target_content_digest: digestFor(r, 'decision', TARGET)
+  });
+  pos(
+    'C3F historical stale resolution A renewed by current A with current B is accepted',
+    r,
+    appointedRegister([blockA, blockB, resolveAStale, resolveACurrent, resolveBCurrent])
+  );
+}
+
 if (failed) process.exit(1);
 console.log('PASS independent-review adversarial suite');

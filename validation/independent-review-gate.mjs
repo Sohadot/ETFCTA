@@ -227,15 +227,40 @@ export function evaluateIndependentReview({
     publishing.has(review.outcome)
     && (review.review_purpose ?? 'mandatory') !== 'voluntary_assurance';
 
-  /** Find the later mandatory approval that claims to resolve a specific block. */
-  const resolverForBlock = (related, blockIdx, throughIdx) => {
+  /**
+   * Eligibility to resolve a specific blocking review — not full target authorization.
+   * Stale digests, ineligible reviewers, and insufficiently scoped claims are skipped
+   * so a later current resolution of the same block remains discoverable (C-3).
+   */
+  const eligibleToResolveBlock = (candidate, block, kind, id) => {
+    if (!isMandatoryPublishingReview(candidate)) return false;
+    if (candidate.resolves_blocking_review_id !== block.review_id) return false;
+    if (!nonEmpty(candidate.recorded_at)) return false;
+    if (candidate.record_class !== 'production') return false;
+    if (candidate.conflict_present !== false || !nonEmpty(candidate.conflict_disclosure)) return false;
+    if (!nonEmpty(candidate.scope_reviewed) || !nonEmpty(candidate.reasoning)) return false;
+    if (!outcomeIntegrity(candidate).ok) return false;
+    if (!resolutionIntegrity(candidate, block).ok) return false;
+    const target = resolveTarget(candidate);
+    if (!target.ok) return false;
+    if (disqualifiedActors(kind, id).has(candidate.reviewer_identity)) return false;
+    if (!evidenceSupportsTarget(candidate, target).ok) return false;
+    if (!reviewerEligible(candidate).ok) return false;
+    // Current-subject binding: a stale resolution cannot satisfy current authorization.
+    if (!digestMatches(candidate, target).ok) return false;
+    return true;
+  };
+
+  /** Find a current-eligible mandatory approval that resolves a specific block. */
+  const resolverForBlock = (related, blockIdx, throughIdx, kind, id) => {
     const block = related[blockIdx];
+    let found = null;
     for (let i = blockIdx + 1; i <= throughIdx; i += 1) {
       const candidate = related[i];
-      if (!isMandatoryPublishingReview(candidate)) continue;
-      if (candidate.resolves_blocking_review_id === block.review_id) return candidate;
+      if (!eligibleToResolveBlock(candidate, block, kind, id)) continue;
+      found = candidate;
     }
-    return null;
+    return found;
   };
 
   /**
@@ -322,11 +347,11 @@ export function evaluateIndependentReview({
     for (let blockIdx = 0; blockIdx < index; blockIdx += 1) {
       const block = related[blockIdx];
       if (!blockingOutcomes.has(block.outcome)) continue;
-      const resolver = resolverForBlock(related, blockIdx, index);
+      const resolver = resolverForBlock(related, blockIdx, index, kind, id);
       if (!resolver) {
         return {
           ok: false,
-          reason: `blocking review ${block.review_id} remains unresolved; a later approval must explicitly reference it`
+          reason: `blocking review ${block.review_id} remains unresolved; no current-eligible resolution satisfies the block`
         };
       }
       if (resolver.review_id === review.review_id) {
