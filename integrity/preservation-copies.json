@@ -1,0 +1,30 @@
+{
+  "manifest_id": "ETFCTA-PRESERVATION-COPIES-001",
+  "version": "0.1.0",
+  "algorithm": "sha256",
+  "notes": "Public metadata inventory only. Restricted archive bytes, credentials, and absolute private paths are excluded. A checksum alone is not proof of recoverability; restoration_verification remains not_run until two independent copies are restored and digest-matched under ETFCTA_ARCHIVE_ROOT.",
+  "entries": [
+    {
+      "source_id": "SRC-CTA-497K-20251101",
+      "accession_number": "0001829126-25-008748",
+      "original_document_locator": "https://www.sec.gov/Archives/edgar/data/1810747/000182912625008748/simplifyetf-cta_497k.htm",
+      "acquisition_timestamp": "2026-07-26",
+      "byte_length": null,
+      "sha256": "3c97b1983f65041a80bf13d86b90a8e0dd26500c320531066da5f51eb4089eff",
+      "recovery_status": "digest_mismatch_unresolved",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; internal archive bytes not published",
+      "copies": [],
+      "unresolved_digests": [
+        {
+          "sha256": "3c97b1983f65041a80bf13d86b90a8e0dd26500c320531066da5f51eb4089eff",
+          "provenance": "Canonical registry historical preservation digest recorded at CTA admission (data release 0.5.0 / site 1.7.0). Original reviewed bytes not present in the authorized repository history."
+        },
+        {
+          "sha256": "005e071fd97a3e5de9715a91f70dff6cebb1789d5d68f3bd50d262d7480a260e",
+          "provenance": "SHA-256 of a subsequently retrieved EDGAR version reported during the prior Phase 2C audit. Retained for reconciliation; does not replace the historical digest."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://etfcta.example/integrity/preservation-copies.schema.json",
+  "title": "ETFCTA preservation copy manifest",
+  "description": "Machine-readable inventory of independently recoverable admitted-document copies. Restricted archive paths and credentials MUST NOT be committed; use opaque archive_reference values and local-only path overlays via ETFCTA_ARCHIVE_ROOT.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest_id", "version", "algorithm", "entries"],
+  "properties": {
+    "manifest_id": {"type": "string", "minLength": 1},
+    "version": {"type": "string", "minLength": 1},
+    "algorithm": {"const": "sha256"},
+    "notes": {"type": "string"},
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source_id", "sha256", "recovery_status", "copies"],
+        "properties": {
+          "source_id": {"type": "string", "pattern": "^SRC-[A-Z0-9-]+$"},
+          "accession_number": {"type": ["string", "null"]},
+          "original_document_locator": {"type": ["string", "null"]},
+          "acquisition_timestamp": {"type": ["string", "null"]},
+          "byte_length": {"type": ["integer", "null"], "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+          "recovery_status": {"enum": ["recoverable", "partial", "unverified", "unavailable", "digest_mismatch_unresolved"]},
+          "restoration_verification": {"enum": ["not_run", "passed", "failed", "blocked"]},
+          "access_restrictions": {"type": "string"},
+          "copies": {
+            "type": "array",
+            "minItems": 0,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["copy_id", "archive_reference", "independent"],
+              "properties": {
+                "copy_id": {"type": "string", "minLength": 1},
+                "archive_reference": {"type": "string", "minLength": 1},
+                "independent": {"type": "boolean"},
+                "relative_path": {"type": "string", "description": "Path relative to ETFCTA_ARCHIVE_ROOT; never a secrets-bearing absolute path in-repo."},
+                "last_restore_verified_at": {"type": ["string", "null"]}
+              }
+            }
+          },
+          "unresolved_digests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["sha256", "provenance"],
+              "properties": {
+                "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "provenance": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
