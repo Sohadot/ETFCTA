@@ -1,4 +1,5 @@
 import { validateSchema } from './schema-subset.mjs';
+import { evaluateIndependentReview } from './independent-review-gate.mjs';
 
 const addDays = (date, days) => {
   const value = new Date(`${date}T00:00:00Z`); value.setUTCDate(value.getUTCDate() + days); return value.toISOString().slice(0, 10);
@@ -20,7 +21,7 @@ export function deriveSufficiency(decision, registry, rule) {
   return pass ? 'pass' : 'fail';
 }
 
-export function validateRegistry({ registry, schemas, rules, reviewWindows, vocab, ontology, glossary, releaseGate, reviewRegister = { reviews: [] }, reviewSchema = null, fixturePassed = false, negativeTestsPassed = false }) {
+export function validateRegistry({ registry, schemas, rules, reviewWindows, vocab, ontology, glossary, releaseGate, reviewRegister = { reviews: [] }, reviewSchema = null, appointmentSchema = null, fixturePassed = false, negativeTestsPassed = false }) {
   const checkNames = releaseGate.required_checks;
   const implemented = ['canonical_real_admission','benchmark_claim_guard','implementation_route_guard','schema_validity','unique_ids','referential_integrity','source_identity','source_preservation','bounded_evidence','admission_history','active_rule','evidence_sufficiency','review_window','decision_status_derivation','decision_roles','fund_decision_ownership','append_only_change','standard_version','protocol_version','independent_review','canonical_fixture','negative_tests'];
   const checks = Object.fromEntries(implemented.map((name) => [name, makeCheck()]));
@@ -136,167 +137,15 @@ export function validateRegistry({ registry, schemas, rules, reviewWindows, voca
   const initialized = registry.changes.filter((change) => change.change_type === 'initial_admission');
   push(checks, 'append_only_change', new Set(initialized.map((change) => change.sequence)).size === initialized.length, 'Initial-admission sequence values must be unique.');
 
-  // Independent-review gate (IRS-001). Fail-closed: a review-triggering state
-  // may not publish without valid, independent, approving review(s) that
-  // collectively cover every applicable mandatory trigger, cite admitted and
-  // target-relevant evidence, and are authored by an appointed reviewer who is
-  // not a disqualified participant in the associated decision workflow.
-  //
-  // Machine-verifiable: appointment status, reviewer membership, target
-  // existence/kind/identity, trigger coverage, evidence existence/admission/
-  // association, conflict_present, outcome/agreement pairing for `approved`,
-  // self-review against extractor/classifier/publisher, synthetic markers in
-  // production. Human-verified (not machine-proven): domain competence,
-  // methodological literacy, evidentiary discipline quality, identity document
-  // authenticity, and the substantive correctness of conflict disclosures.
-  const reviews = reviewRegister?.reviews ?? [];
-  const nonEmpty = (value) => typeof value === 'string' && value.trim().length > 0;
-  const publishing = new Set(['approved', 'approved_with_limitations']);
-  const mandatoryTriggers = new Set(['source_conflict', 'material_correction', 'ecs_amendment', 'legal_or_regulatory_sensitivity', 'issuer_objection', 'paid_classification_report', 'commercial_relationship']);
-  const appointmentStatus = reviewRegister?.reviewer_appointment_status ?? 'not_appointed';
-  const appointedReviewers = new Set(reviewRegister?.appointed_reviewers ?? []);
-  const syntheticMarker = /(?:^|[-_])(TEST|SYNTHETIC|PILOT|FIXTURE|MR-001)(?:[-_]|$)/i;
-  const blockedReviewer = /^(?:chatgpt|cursor|dot|claude|gpt|copilot)(?:[-_\s].*)?$/i;
-
-  const decisionById = (decisionId) => registry.decisions.find((d) => d.decision_id === decisionId);
-  const changeById = (eventId) => registry.changes.find((c) => c.event_id === eventId);
-  const associatedDecisionsFor = (kind, id) => {
-    if (kind === 'decision') { const d = decisionById(id); return d ? [d] : []; }
-    const change = changeById(id);
-    if (!change) return [];
-    return [change.new_decision_id, change.previous_decision_id].filter(Boolean).map(decisionById).filter(Boolean);
-  };
-  const disqualifiedActors = (kind, id) => {
-    const actors = new Set();
-    for (const decision of associatedDecisionsFor(kind, id)) {
-      for (const action of decision.workflow?.actions ?? []) {
-        if (['extractor', 'classifier', 'publisher'].includes(action.role) && nonEmpty(action.actor_id)) actors.add(action.actor_id);
-      }
-    }
-    return actors;
-  };
-  const resolveTarget = (review) => {
-    if (review.target_kind === 'decision') {
-      const record = decisionById(review.target_id);
-      return record ? { kind: 'decision', record, ok: true } : { kind: 'decision', record: null, ok: false };
-    }
-    if (review.target_kind === 'change') {
-      const record = changeById(review.target_id);
-      return record ? { kind: 'change', record, ok: true } : { kind: 'change', record: null, ok: false };
-    }
-    return { kind: review.target_kind, record: null, ok: false };
-  };
-  const evidenceSupportsTarget = (review, target) => {
-    const ids = review.evidence_reviewed ?? [];
-    if (!ids.length) return { ok: false, reason: 'an approving review requires a reviewed evidence trail' };
-    for (const evidenceId of ids) {
-      const evidence = registry.evidence.find((item) => item.evidence_id === evidenceId);
-      if (!evidence) return { ok: false, reason: `reviewed evidence ${evidenceId} does not exist` };
-      if (evidence.admission?.state !== 'admitted') return { ok: false, reason: `reviewed evidence ${evidenceId} is not admitted` };
-      if (!target.ok) return { ok: false, reason: 'cannot associate evidence with a missing target' };
-      if (target.kind === 'decision') {
-        if (!(target.record.evidence_ids ?? []).includes(evidenceId)) return { ok: false, reason: `reviewed evidence ${evidenceId} is not associated with decision ${target.record.decision_id}` };
-      } else {
-        const associatedIds = new Set(associatedDecisionsFor('change', target.record.event_id).flatMap((d) => d.evidence_ids ?? []));
-        const sourceLinked = (target.record.source_ids ?? []).includes(evidence.source_id);
-        if (!associatedIds.has(evidenceId) && !sourceLinked) return { ok: false, reason: `reviewed evidence ${evidenceId} is not associated with change ${target.record.event_id}` };
-      }
-    }
-    return { ok: true };
-  };
-  const triggersOnReviewAreValid = (review, entityTriggers) => {
-    const claimed = review.triggers ?? [];
-    if (!claimed.length) return { ok: false, reason: 'a review requires at least one trigger' };
-    for (const trigger of claimed) {
-      if (!mandatoryTriggers.has(trigger)) return { ok: false, reason: `fabricated or unknown trigger ${trigger}` };
-      if (entityTriggers && !entityTriggers.has(trigger)) return { ok: false, reason: `trigger ${trigger} is not applicable to the governed target` };
-    }
-    return { ok: true };
-  };
-  const reviewerEligible = (review) => {
-    if (appointmentStatus !== 'appointed') return { ok: false, reason: 'no independent reviewer is appointed; an actor string alone is not eligibility' };
-    if (appointedReviewers.size === 0) return { ok: false, reason: 'appointed_reviewers must enumerate the appointed identity' };
-    if (!appointedReviewers.has(review.reviewer_identity)) return { ok: false, reason: `reviewer ${review.reviewer_identity} is not in the appointed reviewer set` };
-    if (!nonEmpty(review.qualification_basis)) return { ok: false, reason: 'qualification_basis is required (human-verified content; machine checks non-emptiness only)' };
-    if (blockedReviewer.test(review.reviewer_identity.trim())) return { ok: false, reason: 'development assistants cannot be independent external reviewers of work they helped develop' };
-    if (productionAdmission && syntheticMarker.test(review.review_id ?? '')) return { ok: false, reason: 'synthetic, pilot, or fixture review records cannot authorize production publication' };
-    return { ok: true };
-  };
-
-  for (const review of reviews) {
-    const label = review.review_id ?? '(missing id)';
-    if (reviewSchema) validateSchema(review, reviewSchema, `review ${label}`).forEach((error) => push(checks, 'independent_review', false, error));
-    const target = resolveTarget(review);
-    push(checks, 'independent_review', target.ok, `${label}: review target ${review.target_kind}:${review.target_id} does not exist or does not match target_kind.`);
-    if (review.conflict_present === true && !nonEmpty(review.conflict_disclosure)) push(checks, 'independent_review', false, `${label}: a declared conflict requires a disclosure.`);
-    if (!nonEmpty(review.scope_reviewed) || !nonEmpty(review.reasoning)) push(checks, 'independent_review', false, `${label}: a review requires a scope and a rationale.`);
-    if (publishing.has(review.outcome) && review.conflict_present === true) push(checks, 'independent_review', false, `${label}: a reviewer with a conflict must recuse and cannot authorize publication.`);
-    if (review.outcome === 'approved' && review.agreement === 'disagree') push(checks, 'independent_review', false, `${label}: an approved outcome cannot record disagreement.`);
-    // Policy note (P0-06): governance explicitly forbids approved+disagree; it is
-    // silent on approved_with_limitations+disagree. Fail-closed change deferred
-    // pending sovereign interpretation — see engineering decision request.
-    if (target.ok) {
-      const banned = disqualifiedActors(target.kind, review.target_id);
-      if (banned.has(review.reviewer_identity)) push(checks, 'independent_review', false, `${label}: reviewer is a disqualified participant (extractor/classifier/publisher) on the associated decision workflow.`);
-      if (publishing.has(review.outcome)) {
-        const evidenceCheck = evidenceSupportsTarget(review, target);
-        push(checks, 'independent_review', evidenceCheck.ok, `${label}: ${evidenceCheck.reason}.`);
-        const eligibility = reviewerEligible(review);
-        push(checks, 'independent_review', eligibility.ok, `${label}: ${eligibility.reason}.`);
-        const entityTriggers = new Set();
-        if (target.kind === 'decision') {
-          for (const t of target.record.review_triggers ?? []) entityTriggers.add(t);
-          if (target.record.sufficiency_result === 'conflict') entityTriggers.add('source_conflict');
-        } else {
-          for (const t of target.record.review_triggers ?? []) entityTriggers.add(t);
-          if (target.record.change_type === 'correction') entityTriggers.add('material_correction');
-          if (target.record.change_type === 'rule_changed') entityTriggers.add('ecs_amendment');
-        }
-        if (entityTriggers.size) {
-          const triggerCheck = triggersOnReviewAreValid(review, entityTriggers);
-          push(checks, 'independent_review', triggerCheck.ok, `${label}: ${triggerCheck.reason}.`);
-        } else {
-          const triggerCheck = triggersOnReviewAreValid(review, null);
-          push(checks, 'independent_review', triggerCheck.ok, `${label}: ${triggerCheck.reason}.`);
-        }
-      }
-    }
-  }
-
-  const validApproval = (review, kind, id, entityTriggers) => {
-    if (!(review.target_id === id && review.target_kind === kind)) return false;
-    if (!publishing.has(review.outcome)) return false;
-    if (review.conflict_present !== false || !nonEmpty(review.conflict_disclosure)) return false;
-    if (!nonEmpty(review.scope_reviewed) || !nonEmpty(review.reasoning)) return false;
-    if (review.outcome === 'approved' && review.agreement === 'disagree') return false;
-    const target = resolveTarget(review);
-    if (!target.ok) return false;
-    if (disqualifiedActors(kind, id).has(review.reviewer_identity)) return false;
-    if (!evidenceSupportsTarget(review, target).ok) return false;
-    if (!reviewerEligible(review).ok) return false;
-    if (!triggersOnReviewAreValid(review, entityTriggers).ok) return false;
-    return true;
-  };
-
-  const triggered = [];
-  for (const d of registry.decisions) {
-    const set = new Set(d.review_triggers ?? []);
-    if (d.sufficiency_result === 'conflict') set.add('source_conflict');
-    if (set.size) triggered.push({ kind: 'decision', id: d.decision_id, triggers: set });
-  }
-  for (const c of registry.changes) {
-    const set = new Set(c.review_triggers ?? []);
-    if (c.change_type === 'correction') set.add('material_correction');
-    if (c.change_type === 'rule_changed') set.add('ecs_amendment');
-    if (set.size) triggered.push({ kind: 'change', id: c.event_id, triggers: set });
-  }
-  for (const entity of triggered) {
-    const approvals = reviews.filter((r) => validApproval(r, entity.kind, entity.id, entity.triggers));
-    const covered = new Set(approvals.flatMap((r) => r.triggers ?? []));
-    const missing = [...entity.triggers].filter((t) => !covered.has(t));
-    push(checks, 'independent_review', approvals.length >= 1 && missing.length === 0,
-      `${entity.id}: a review-triggering state (${[...entity.triggers].join(', ')}) requires valid independent approving review coverage; missing triggers: ${missing.join(', ') || '(no valid approving review)'}.`);
-  }
+  // Independent-review gate (IRS-001). See validation/independent-review-gate.mjs.
+  evaluateIndependentReview({
+    registry,
+    reviewRegister,
+    reviewSchema,
+    appointmentSchema,
+    productionAdmission,
+    push: (condition, message) => push(checks, 'independent_review', condition, message)
+  });
   checks.canonical_fixture.passed = fixturePassed; if (!fixturePassed) checks.canonical_fixture.errors.push('Canonical synthetic fixture did not pass.');
   checks.negative_tests.passed = negativeTestsPassed; if (!negativeTestsPassed) checks.negative_tests.errors.push('Negative test suite did not pass.');
   return { passed: checkNames.every((name) => checks[name]?.passed), checks };

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://etfcta.example/governance/REVIEWER-APPOINTMENT-SCHEMA.json",
+  "title": "ETFCTA independent reviewer appointment record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "appointment_id",
+    "reviewer_identity",
+    "effective_from",
+    "qualification_verification_ref",
+    "conflict_status",
+    "identity_verification_status",
+    "approval_reference"
+  ],
+  "properties": {
+    "appointment_id": {"type": "string", "pattern": "^APR-[A-Z0-9-]+$"},
+    "reviewer_identity": {"type": "string", "minLength": 1},
+    "effective_from": {"type": "string", "format": "date"},
+    "effective_to": {"type": ["string", "null"], "format": "date"},
+    "revoked_at": {"type": ["string", "null"], "format": "date"},
+    "qualification_verification_ref": {"type": "string", "minLength": 1, "description": "Decision-log or attestation reference for human-verified qualification against RQP-001."},
+    "conflict_status": {"enum": ["none_declared", "disclosed", "recused"]},
+    "identity_verification_status": {"enum": ["unverified", "human_verified"], "description": "Machine cannot prove human identity; only human_verified appointments may authorize reviews."},
+    "approval_reference": {"type": "string", "minLength": 1, "description": "Verifiable appointment approval reference (decision-log ID or signed record locator)."},
+    "notes": {"type": "string"}
+  }
+}
