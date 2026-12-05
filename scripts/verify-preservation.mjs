@@ -8,15 +8,22 @@
  * - independent_copy_restoration: passed|failed|blocked|not_run
  * - archival_readiness: ready|not_ready
  *
- * Exit 0 with warnings is NEVER archival readiness.
- * An existing but empty archive root does not yield restoration success.
- * Distinct paths / failure_domain labels alone do not prove storage independence.
+ * Required population comes from canonical registry obligations, never from
+ * manifest recovery_status labels. Exit 0 with warnings is NEVER archival readiness.
+ * Device identity is supporting technical evidence for filesystem_device_id only.
  */
 import { createHash } from 'node:crypto';
 import { readFile, realpath, stat, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { validateSchema } from '../validation/schema-subset.mjs';
+import {
+  authoritativeExpectedDigest,
+  countIndependentlyVerifiedCopies,
+  evaluateArchivalReadiness,
+  obligatedSourceSatisfaction,
+  sourcesSubjectToPreservationObligation
+} from '../validation/preservation-readiness.mjs';
 
 const root = process.cwd();
 const load = async (rel) => JSON.parse(await readFile(path.join(root, rel), 'utf8'));
@@ -33,7 +40,6 @@ const warnings = [];
 let manifestValidation = 'passed';
 let fileVerification = 'not_run';
 let independentCopyRestoration = 'not_run';
-let archivalReadiness = 'not_ready';
 
 const schemaErrors = validateSchema(manifest, manifestSchema, 'preservation-copies');
 if (schemaErrors.length) {
@@ -54,7 +60,10 @@ if (new Set(sourceIds).size !== sourceIds.length) {
 }
 
 const bySource = new Map(manifest.entries.map((e) => [e.source_id, e]));
+const obligated = sourcesSubjectToPreservationObligation(registry);
+const obligatedIds = new Set(obligated.map((s) => s.source_id));
 const report = [];
+const perSource = new Map();
 
 const resolveContainedPath = async (relativePath) => {
   if (!archiveRoot) throw new Error('archive root unset');
@@ -110,13 +119,13 @@ if (archiveRoot) {
 
 let anyFileVerified = false;
 let anyFileFailed = false;
-let sourcesWithTwoIndependent = 0;
-let sourcesNeedingRecovery = 0;
+let sourcesWithIndependentRestoration = 0;
 
 for (const source of registry.sources) {
-  const entry = bySource.get(source.source_id);
+  const entry = bySource.get(source.source_id) ?? null;
   const row = {
     source_id: source.source_id,
+    obligated: obligatedIds.has(source.source_id),
     registry_preservation: source.preservation?.status ?? null,
     recovery_status: entry?.recovery_status ?? null,
     restoration_verification: entry?.restoration_verification ?? null,
@@ -126,11 +135,17 @@ for (const source of registry.sources) {
   };
 
   if (!entry) {
-    warnings.push(`${source.source_id}: canonical source absent from preservation-copies inventory`);
+    warnings.push(
+      obligatedIds.has(source.source_id)
+        ? `${source.source_id}: obligated source missing required preservation-copies manifest entry`
+        : `${source.source_id}: canonical source absent from preservation-copies inventory`
+    );
+    perSource.set(source.source_id, { entry: null, row });
     report.push(row);
     continue;
   }
 
+  const expectedDigest = authoritativeExpectedDigest(source);
   const registrySha = source.preservation?.document_sha256 ?? source.document_sha256 ?? null;
   if (entry.sha256 && registrySha && entry.sha256 !== registrySha && entry.recovery_status !== 'digest_mismatch_unresolved') {
     errors.push(`${source.source_id}: manifest digest differs from registry without digest_mismatch_unresolved status`);
@@ -159,10 +174,6 @@ for (const source of registry.sources) {
     domains.add(copy.failure_domain);
   }
 
-  if (['recoverable', 'partial'].includes(entry.recovery_status) || entry.restoration_verification === 'passed') {
-    sourcesNeedingRecovery += 1;
-  }
-
   if (entry.recovery_status === 'recoverable' && domains.size < 2) {
     errors.push(`${source.source_id}: recovery_status=recoverable requires two distinct failure domains`);
   }
@@ -186,7 +197,12 @@ for (const source of registry.sources) {
           errors.push(`${source.source_id}/${copy.copy_id}: byte-length mismatch actual=${identity.size} expected=${entry.byte_length}`);
           continue;
         }
-        if (entry.sha256 && digest !== entry.sha256) {
+        // Unresolved historical digests may verify recovery-candidate bytes via
+        // entry.sha256, but they still cannot satisfy archival readiness.
+        const compareDigest = entry.recovery_status === 'digest_mismatch_unresolved'
+          ? (entry.sha256 ?? null)
+          : (expectedDigest ?? entry.sha256);
+        if (compareDigest && digest !== compareDigest) {
           anyFileFailed = true;
           errors.push(`${source.source_id}/${copy.copy_id}: digest mismatch actual=${digest}`);
           continue;
@@ -204,10 +220,9 @@ for (const source of registry.sources) {
           continue;
         }
 
-        // Storage independence for production restoration: require distinct
-        // device IDs observed from the filesystem, not merely path/domain labels.
         const evidence = copy.storage_independence_evidence;
         if (copy.independent === true && evidence?.method === 'filesystem_device_id') {
+          // Device ID is supporting evidence for this method only.
           verifiedIdentities.push({ ...identity, copy_id: copy.copy_id, independent: true, deviceKey: `${identity.dev}` });
         } else if (copy.independent === true) {
           warnings.push(`${source.source_id}/${copy.copy_id}: independent flag ignored for restoration without verifiable storage_independence_evidence`);
@@ -221,18 +236,16 @@ for (const source of registry.sources) {
       }
     }
 
-    const independentVerified = verifiedIdentities.filter((item) => item.independent);
-    const deviceKeys = new Set(independentVerified.map((item) => item.deviceKey).filter(Boolean));
-    if (independentVerified.length >= 2 && deviceKeys.size >= 2) {
-      row.independent_copies_verified = independentVerified.length;
-      sourcesWithTwoIndependent += 1;
-      row.claim = 'two_independent_copies_restored_and_verified';
-    } else if (independentVerified.length >= 2 && deviceKeys.size < 2) {
-      errors.push(`${source.source_id}: copies share filesystem device identity; path/domain labels are not proof of independent storage`);
-      row.claim = 'declared_independent_copies_not_storage_independent';
-    } else if (domains.size >= 2) {
-      row.claim = 'two_domains_declared_not_restored_with_verifiable_independence';
+    const independence = countIndependentlyVerifiedCopies(verifiedIdentities);
+    row.independent_copies_verified = independence.independent_copies_verified;
+    row.claim = independence.claim;
+    if (independence.error) errors.push(`${source.source_id}: ${independence.error}`);
+    else if (domains.size >= 2 && independence.independent_copies_verified < 2) {
+      row.claim = row.files_verified >= 2
+        ? 'two_domains_declared_files_verified_independence_not_demonstrated'
+        : 'two_domains_declared_not_restored_with_verifiable_independence';
     }
+    if (independence.independent_copies_verified >= 2) sourcesWithIndependentRestoration += 1;
   }
 
   if (entry.restoration_verification === 'passed' && row.independent_copies_verified < 2) {
@@ -245,40 +258,49 @@ for (const source of registry.sources) {
     warnings.push(`${source.source_id}: recovery_status=${entry.recovery_status} but no copies are listed; remains blocked`);
   }
 
+  if (obligatedIds.has(source.source_id)) {
+    const satisfaction = obligatedSourceSatisfaction(source, entry, row);
+    if (!satisfaction.ok) warnings.push(`${source.source_id}: ${satisfaction.reason}`);
+  }
+
+  perSource.set(source.source_id, { entry, row });
   report.push(row);
 }
 
 if (archiveRoot && !archiveRootEmpty) {
   fileVerification = anyFileFailed ? 'failed' : (anyFileVerified ? 'passed' : 'blocked');
-  if (sourcesNeedingRecovery === 0) {
+  if (obligated.length === 0) {
     independentCopyRestoration = 'blocked';
-  } else if (sourcesWithTwoIndependent >= sourcesNeedingRecovery && sourcesNeedingRecovery > 0) {
-    independentCopyRestoration = anyFileFailed ? 'failed' : 'passed';
-  } else if (sourcesWithTwoIndependent > 0) {
+  } else if (sourcesWithIndependentRestoration >= obligated.length && !anyFileFailed) {
+    independentCopyRestoration = 'passed';
+  } else if (sourcesWithIndependentRestoration > 0) {
     independentCopyRestoration = 'failed';
   } else {
     independentCopyRestoration = 'blocked';
   }
 }
 
-archivalReadiness = (
-  manifestValidation === 'passed'
-  && fileVerification === 'passed'
-  && independentCopyRestoration === 'passed'
-  && errors.length === 0
-) ? 'ready' : 'not_ready';
+const { archivalReadiness, blockers } = evaluateArchivalReadiness({
+  obligatedSources: obligated,
+  perSource,
+  manifestValidation,
+  fileVerification,
+  independentCopyRestoration,
+  errors
+});
 
-console.log(`Preservation verification report (registry_sources=${registry.sources.length}; manifest_entries=${manifest.entries.length})`);
+console.log(`Preservation verification report (registry_sources=${registry.sources.length}; obligated=${obligated.length}; manifest_entries=${manifest.entries.length})`);
 console.log(`manifest_validation=${manifestValidation}`);
 console.log(`file_verification=${fileVerification}`);
 console.log(`independent_copy_restoration=${independentCopyRestoration}`);
 console.log(`archival_readiness=${archivalReadiness}`);
 for (const row of report) {
-  console.log(`- ${row.source_id}: registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} files_verified=${row.files_verified} independent_verified=${row.independent_copies_verified} claim=${row.claim}`);
+  console.log(`- ${row.source_id}: obligated=${row.obligated} registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} files_verified=${row.files_verified} independent_verified=${row.independent_copies_verified} claim=${row.claim}`);
 }
+for (const blocker of blockers) console.log(`BLOCK ${blocker}`);
 for (const warning of warnings) console.log(`WARN ${warning}`);
 for (const error of errors) console.log(`FAIL ${error}`);
-console.log('NOTE Exit 0 with warnings is not proof of archival readiness.');
+console.log('NOTE Exit 0 with warnings is not proof of archival readiness. Device identity is supporting evidence only.');
 
 if (errors.length) process.exit(1);
 if (archivalReadiness !== 'ready') {

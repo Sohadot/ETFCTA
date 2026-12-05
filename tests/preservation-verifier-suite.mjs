@@ -3,6 +3,11 @@ import { mkdir, writeFile, symlink, link, rm, readFile } from 'node:fs/promises'
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
+import {
+  evaluateArchivalReadiness,
+  obligatedSourceSatisfaction,
+  sourcesSubjectToPreservationObligation
+} from '../validation/preservation-readiness.mjs';
 
 const repo = process.cwd();
 const fixtureRoot = path.join(repo, 'tests', 'fixtures', 'preservation-sandbox');
@@ -152,19 +157,25 @@ try {
 
   await writeManifest(filler(['SRC-KMLM-PROSPECTUS-20260625']));
   result = runVerifier({});
-  pass('missing manifest entries warn for preserved sources', /canonical source absent from preservation-copies inventory/.test(result.stdout));
+  pass(
+    'missing manifest entries warn for preserved sources',
+    /obligated source missing required preservation-copies manifest entry|canonical source absent from preservation-copies inventory/.test(result.stdout)
+    && /archival_readiness=not_ready/.test(result.stdout)
+  );
 
   await writeFile(manifestPath, `${JSON.stringify({ manifest_id: 'broken' }, null, 2)}\n`);
   result = runVerifier({});
   pass('rejects invalid manifest schema', result.status !== 0 && /manifest schema/.test(`${result.stdout}${result.stderr}`));
 
   // Same-device copies with independence evidence must not claim production restoration.
-  await writeManifest([ctaFixtureEntry(twoCopies(), { recovery_status: 'recoverable', restoration_verification: 'not_run' }), ...filler(['SRC-CTA-497K-20251101'])]);
+  // CTA remains digest_mismatch_unresolved so file checks use the recovery-candidate digest
+  // without inventing historical-byte recovery.
+  await writeManifest([ctaFixtureEntry(twoCopies(), { restoration_verification: 'not_run' }), ...filler(['SRC-CTA-497K-20251101'])]);
   result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
   const sameDeviceOut = `${result.stdout}${result.stderr}`;
   pass(
     'same-device copies are not treated as storage-independent',
-    /share filesystem device identity|files_verified=2/.test(sameDeviceOut) && /archival_readiness=not_ready/.test(result.stdout)
+    /device identity|files_verified=2/.test(sameDeviceOut) && /archival_readiness=not_ready/.test(result.stdout)
   );
 
   // Hard-link alias of the same object
@@ -193,6 +204,177 @@ try {
   pass(
     'two distinct recovery files verify at file level without false readiness',
     result.status === 0 && /files_verified=2/.test(result.stdout) && /archival_readiness=not_ready/.test(result.stdout)
+  );
+
+  // --- V1.2.1 acceptance-gate regressions: population-derived readiness ---
+  const obligated = sourcesSubjectToPreservationObligation(registry);
+  const restoredRow = { independent_copies_verified: 2 };
+  const makePerSource = (overrides = {}) => {
+    const map = new Map();
+    for (const source of obligated) {
+      const over = overrides[source.source_id] ?? {};
+      map.set(source.source_id, {
+        entry: Object.hasOwn(over, 'entry') ? over.entry : {
+          source_id: source.source_id,
+          sha256: source.preservation?.document_sha256 ?? null,
+          recovery_status: 'recoverable',
+          restoration_verification: 'passed',
+          copies: [{}, {}]
+        },
+        row: Object.hasOwn(over, 'row') ? over.row : restoredRow
+      });
+    }
+    return map;
+  };
+
+  {
+    const unresolvedId = obligated.find((s) => s.source_id === 'SRC-CTA-497K-20251101')?.source_id
+      ?? obligated[0].source_id;
+    const perSource = makePerSource({
+      [unresolvedId]: {
+        entry: {
+          source_id: unresolvedId,
+          sha256: registry.sources.find((s) => s.source_id === unresolvedId)?.preservation?.document_sha256,
+          recovery_status: 'digest_mismatch_unresolved',
+          restoration_verification: 'not_run',
+          copies: []
+        },
+        row: { independent_copies_verified: 0 }
+      }
+    });
+    const evalResult = evaluateArchivalReadiness({
+      obligatedSources: obligated,
+      perSource,
+      manifestValidation: 'passed',
+      fileVerification: 'passed',
+      independentCopyRestoration: 'passed',
+      errors: []
+    });
+    pass(
+      'restored source plus unresolved required source is NOT READY',
+      evalResult.archivalReadiness === 'not_ready'
+      && evalResult.blockers.some((b) => b.includes(unresolvedId) && /unresolved historical digest/.test(b))
+    );
+  }
+
+  {
+    const unverifiedId = obligated.find((s) => s.preservation?.status === 'preserved' && s.source_id !== 'SRC-CTA-497K-20251101')?.source_id
+      ?? obligated[0].source_id;
+    const perSource = makePerSource({
+      [unverifiedId]: {
+        entry: {
+          source_id: unverifiedId,
+          sha256: registry.sources.find((s) => s.source_id === unverifiedId)?.preservation?.document_sha256,
+          recovery_status: 'unverified',
+          restoration_verification: 'not_run',
+          copies: []
+        },
+        row: { independent_copies_verified: 0 }
+      }
+    });
+    const evalResult = evaluateArchivalReadiness({
+      obligatedSources: obligated,
+      perSource,
+      manifestValidation: 'passed',
+      fileVerification: 'passed',
+      independentCopyRestoration: 'passed',
+      errors: []
+    });
+    pass(
+      'restored source plus unverified required source is NOT READY',
+      evalResult.archivalReadiness === 'not_ready'
+      && evalResult.blockers.some((b) => b.includes(unverifiedId) && /cannot remove or satisfy/.test(b))
+    );
+  }
+
+  {
+    const missingId = obligated[0].source_id;
+    const perSource = makePerSource({
+      [missingId]: { entry: null, row: { independent_copies_verified: 0 } }
+    });
+    const evalResult = evaluateArchivalReadiness({
+      obligatedSources: obligated,
+      perSource,
+      manifestValidation: 'passed',
+      fileVerification: 'passed',
+      independentCopyRestoration: 'passed',
+      errors: []
+    });
+    pass(
+      'restored source plus missing required manifest entry is NOT READY',
+      evalResult.archivalReadiness === 'not_ready'
+      && evalResult.blockers.some((b) => b.includes(missingId) && /missing required manifest entry/.test(b))
+    );
+  }
+
+  {
+    const source = obligated.find((s) => s.preservation?.status === 'preserved') ?? obligated[0];
+    const noDigestSource = {
+      ...source,
+      document_sha256: null,
+      preservation: { ...(source.preservation ?? {}), document_sha256: null, status: 'preserved' }
+    };
+    const satisfaction = obligatedSourceSatisfaction(
+      noDigestSource,
+      {
+        source_id: source.source_id,
+        sha256: null,
+        recovery_status: 'recoverable',
+        restoration_verification: 'passed',
+        copies: [{}, {}]
+      },
+      restoredRow
+    );
+    pass(
+      'required source without authoritative expected digest is NOT READY',
+      satisfaction.ok === false && /authoritative expected digest/.test(satisfaction.reason)
+    );
+  }
+
+  {
+    const source = obligated[0];
+    const satisfaction = obligatedSourceSatisfaction(
+      source,
+      {
+        source_id: source.source_id,
+        sha256: source.preservation?.document_sha256 ?? null,
+        recovery_status: 'unavailable',
+        restoration_verification: 'blocked',
+        copies: []
+      },
+      { independent_copies_verified: 0 }
+    );
+    pass(
+      'manifest status cannot remove a canonical preservation obligation',
+      satisfaction.ok === false && /cannot remove or satisfy the preservation obligation/.test(satisfaction.reason)
+    );
+  }
+
+  {
+    const perSource = makePerSource();
+    const evalResult = evaluateArchivalReadiness({
+      obligatedSources: obligated,
+      perSource,
+      manifestValidation: 'passed',
+      fileVerification: 'passed',
+      independentCopyRestoration: 'passed',
+      errors: []
+    });
+    pass(
+      'all required sources genuinely restored and independently verified is READY',
+      evalResult.archivalReadiness === 'ready' && evalResult.blockers.length === 0
+    );
+  }
+
+  await writeManifest([
+    ctaFixtureEntry(twoCopies(), { recovery_status: 'recoverable', restoration_verification: 'not_run', sha256: registry.sources.find((s) => s.source_id === 'SRC-CTA-497K-20251101').preservation.document_sha256 }),
+    ...filler(['SRC-CTA-497K-20251101'])
+  ]);
+  result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
+  pass(
+    'production verifier remains NOT READY while recovery obligations are outstanding',
+    /archival_readiness=not_ready/.test(result.stdout)
+    && /obligated=\d+/.test(result.stdout)
   );
 } finally {
   await rm(path.join(repo, 'tests', 'fixtures', 'preservation-empty-root'), { recursive: true, force: true });
