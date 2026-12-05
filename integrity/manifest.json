@@ -44,7 +44,7 @@
     },
     {
       "path": "governance/REVIEW-OUTCOME-SCHEMA.json",
-      "sha256": "92b8a88cefdd2cd2f639a0763693609827ad4422cfbebf9b405d8f7557bb531a"
+      "sha256": "831e129be4ab7ee71149200c77538a6d6cda56188e3d86d5ed2422db865a5a75"
     },
     {
       "path": "governance/REVIEWER-APPOINTMENT-SCHEMA.json",
@@ -52,11 +52,11 @@
     },
     {
       "path": "governance/independent-review-register.json",
-      "sha256": "84b1e91dd97c99f80d74c5219b4c847b19cc874c55db1ae21db4ac2def2c24f4"
+      "sha256": "d7952d767e6c74f3fc7f695cf8fa12578999412393eb00b31544a26accb3f9d1"
     },
     {
       "path": "knowledge/claim-registry.json",
-      "sha256": "a714e464c9cf9c3b100ad5864bfa393fd5fc9f8a871af53608041b72486463bb"
+      "sha256": "b67467e01def810b0bd14453159d0787c4e28476b92b8ef645b39c18ff2d28b8"
     },
     {
       "path": "knowledge/definition-locks.json",
@@ -72,7 +72,7 @@
     },
     {
       "path": "llms.txt",
-      "sha256": "915a77c3150e69554b2b203114b5f4cbbc004437feba92012867700d406a16a4"
+      "sha256": "76867e8133d2ddf5192e7315eca08e650312b05c584c795b01a71a9f796ac820"
     },
     {
       "path": "protocol/EVIDENCE-ADMISSION-PROTOCOL.md",
@@ -84,7 +84,7 @@
     },
     {
       "path": "protocol/release-gate.json",
-      "sha256": "ec0b9b979fbf8be997a30047e2632a1f620b72957fa567fb77a2e52a1b537779"
+      "sha256": "fed37abd428e998819f79e8e79a2576c4a025985716db12bbc0f8c641339a282"
     },
     {
       "path": "protocol/review-windows.json",
@@ -104,15 +104,15 @@
     },
     {
       "path": "route-manifest.json",
-      "sha256": "ace748a44465892b76734db50b2462549e95210263869e5dc007c2c02ba0c885"
+      "sha256": "a98a805550f8ce2eb5f6ea51b89487d8ffb2d80fc06eb2f04e979c846d947cff"
     },
     {
       "path": "schemas/change.schema.json",
-      "sha256": "ce28df5b5e153d4fdfbddc13789a9910636a7565a25fb055d2e15943452c7a3f"
+      "sha256": "ae4df9e1914b6a0d8d477fe668c7dd2efa96cfd8abd0015fb62f8a7f13142230"
     },
     {
       "path": "schemas/decision.schema.json",
-      "sha256": "2c7d2ae47774c7e3be04043f341354ef04d6ce38cb59102b476b696b93d206c9"
+      "sha256": "cc5a3a5f4c6bfcb645ae353a3de619896cb32d01000f10c26df145da19f778d1"
     },
     {
       "path": "schemas/evidence.schema.json",
@@ -132,7 +132,7 @@
     },
     {
       "path": "sitemap.xml",
-      "sha256": "515c46a4b2ae3da6d787f38498bf1a43dd2baaa4e5f78d9673e2891f2e0a254a"
+      "sha256": "76d8f60bd31f3b3fc3f15bff8af6989ed8dbff6586820a9150196d986a1fd5ee"
     }
   ]
 }
