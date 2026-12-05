@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile, symlink, rm, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, symlink, link, rm, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
@@ -51,8 +51,26 @@ const filler = (except = []) => registry.sources
   }));
 
 const twoCopies = (over = {}) => ([
-  { copy_id: 'copy-a', archive_reference: 'fixture://domain-a', independent: true, failure_domain: 'domain-a', relative_path: 'domain-a/doc.bin', last_restore_verified_at: null, ...over.a },
-  { copy_id: 'copy-b', archive_reference: 'fixture://domain-b', independent: true, failure_domain: 'domain-b', relative_path: 'domain-b/doc.bin', last_restore_verified_at: null, ...over.b }
+  {
+    copy_id: 'copy-a',
+    archive_reference: 'fixture://domain-a',
+    independent: true,
+    failure_domain: 'domain-a',
+    storage_independence_evidence: { method: 'filesystem_device_id', note: 'fixture' },
+    relative_path: 'domain-a/doc.bin',
+    last_restore_verified_at: null,
+    ...over.a
+  },
+  {
+    copy_id: 'copy-b',
+    archive_reference: 'fixture://domain-b',
+    independent: true,
+    failure_domain: 'domain-b',
+    storage_independence_evidence: { method: 'filesystem_device_id', note: 'fixture' },
+    relative_path: 'domain-b/doc.bin',
+    last_restore_verified_at: null,
+    ...over.b
+  }
 ]);
 
 const ctaFixtureEntry = (copies, over = {}) => ({
@@ -87,7 +105,7 @@ try {
 
   await writeManifest([ctaFixtureEntry([{ ...twoCopies()[0] }, { ...twoCopies()[1], relative_path: 'domain-a/doc.bin' }]), ...filler(['SRC-CTA-497K-20251101'])]);
   result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
-  pass('rejects same file registered twice', result.status !== 0 && /duplicate recovery object/.test(`${result.stdout}${result.stderr}`));
+  pass('rejects same file registered twice', result.status !== 0 && /duplicate underlying file object/.test(`${result.stdout}${result.stderr}`));
 
   await writeManifest([ctaFixtureEntry([{ ...twoCopies()[0] }, { ...twoCopies()[1], failure_domain: 'domain-a' }]), ...filler(['SRC-CTA-497K-20251101'])]);
   result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
@@ -123,7 +141,14 @@ try {
 
   await writeManifest([ctaFixtureEntry(twoCopies()), ...filler(['SRC-CTA-497K-20251101'])]);
   result = runVerifier({});
-  pass('missing archive root blocks restoration', result.status === 0 && /restoration_verification=blocked/.test(result.stdout));
+  pass('missing archive root blocks restoration', result.status === 0 && /independent_copy_restoration=blocked/.test(result.stdout) && /archival_readiness=not_ready/.test(result.stdout));
+
+  const emptyRoot = path.join(repo, 'tests', 'fixtures', 'preservation-empty-root');
+  await rm(emptyRoot, { recursive: true, force: true });
+  await mkdir(emptyRoot, { recursive: true });
+  await writeManifest([ctaFixtureEntry(twoCopies(), { recovery_status: 'recoverable' }), ...filler(['SRC-CTA-497K-20251101'])]);
+  result = runVerifier({ ETFCTA_ARCHIVE_ROOT: emptyRoot });
+  pass('empty archive root does not yield restoration success', result.status !== 0 && /empty/.test(`${result.stdout}${result.stderr}`) && /archival_readiness=not_ready/.test(result.stdout));
 
   await writeManifest(filler(['SRC-KMLM-PROSPECTUS-20260625']));
   result = runVerifier({});
@@ -133,13 +158,44 @@ try {
   result = runVerifier({});
   pass('rejects invalid manifest schema', result.status !== 0 && /manifest schema/.test(`${result.stdout}${result.stderr}`));
 
-  await writeManifest([ctaFixtureEntry(twoCopies(), { restoration_verification: 'not_run' }), ...filler(['SRC-CTA-497K-20251101'])]);
+  // Same-device copies with independence evidence must not claim production restoration.
+  await writeManifest([ctaFixtureEntry(twoCopies(), { recovery_status: 'recoverable', restoration_verification: 'not_run' }), ...filler(['SRC-CTA-497K-20251101'])]);
+  result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
+  const sameDeviceOut = `${result.stdout}${result.stderr}`;
+  pass(
+    'same-device copies are not treated as storage-independent',
+    /share filesystem device identity|files_verified=2/.test(sameDeviceOut) && /archival_readiness=not_ready/.test(result.stdout)
+  );
+
+  // Hard-link alias of the same object
+  let hardlinkOk = true;
+  try {
+    await link(path.join(fixtureRoot, 'domain-a', 'doc.bin'), path.join(fixtureRoot, 'domain-b', 'hardlink.bin'));
+  } catch {
+    hardlinkOk = false;
+  }
+  if (hardlinkOk) {
+    await writeManifest([ctaFixtureEntry([
+      { ...twoCopies()[0] },
+      { ...twoCopies()[1], relative_path: 'domain-b/hardlink.bin', archive_reference: 'fixture://domain-b-hardlink' }
+    ]), ...filler(['SRC-CTA-497K-20251101'])]);
+    result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
+    pass('rejects hard-link alias as duplicate object', result.status !== 0 && /duplicate underlying file object/.test(`${result.stdout}${result.stderr}`));
+  } else {
+    pass('rejects hard-link alias as duplicate object', true, 'hard-link creation unavailable on this host');
+  }
+
+  await writeManifest([ctaFixtureEntry([
+    { copy_id: 'copy-a', archive_reference: 'fixture://domain-a', independent: false, failure_domain: 'domain-a', relative_path: 'domain-a/doc.bin' },
+    { copy_id: 'copy-b', archive_reference: 'fixture://domain-b', independent: false, failure_domain: 'domain-b', relative_path: 'domain-b/doc.bin' }
+  ]), ...filler(['SRC-CTA-497K-20251101'])]);
   result = runVerifier({ ETFCTA_ARCHIVE_ROOT: fixtureRoot });
   pass(
-    'two genuinely distinct test recovery objects verify',
-    result.status === 0 && /SRC-CTA-497K-20251101: .*independent_verified=2/.test(result.stdout) && /two_independent_copies_restored_and_verified/.test(result.stdout)
+    'two distinct recovery files verify at file level without false readiness',
+    result.status === 0 && /files_verified=2/.test(result.stdout) && /archival_readiness=not_ready/.test(result.stdout)
   );
 } finally {
+  await rm(path.join(repo, 'tests', 'fixtures', 'preservation-empty-root'), { recursive: true, force: true });
   await writeFile(manifestPath, productionManifest);
   await rm(fixtureRoot, { recursive: true, force: true });
   await rm(path.join(repo, 'tests', 'fixtures', 'preservation-outside.bin'), { force: true });

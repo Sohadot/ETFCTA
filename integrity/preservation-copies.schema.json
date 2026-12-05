@@ -37,7 +37,16 @@
                 "copy_id": {"type": "string", "minLength": 1},
                 "archive_reference": {"type": "string", "minLength": 1},
                 "independent": {"type": "boolean"},
-                "failure_domain": {"type": "string", "minLength": 1, "description": "Opaque storage/failure domain label proving independence claims."},
+                "failure_domain": {"type": "string", "minLength": 1, "description": "Declared domain label; not sufficient alone for production independence."},
+                "storage_independence_evidence": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["method"],
+                  "properties": {
+                    "method": {"enum": ["filesystem_device_id"]},
+                    "note": {"type": "string"}
+                  }
+                },
                 "relative_path": {"type": "string"},
                 "last_restore_verified_at": {"type": ["string", "null"]}
               }
