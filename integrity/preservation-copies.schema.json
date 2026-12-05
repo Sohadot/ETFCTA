@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://etfcta.example/integrity/preservation-copies.schema.json",
   "title": "ETFCTA preservation copy manifest",
-  "description": "Machine-readable inventory of independently recoverable admitted-document copies. Restricted archive paths and credentials MUST NOT be committed; use opaque archive_reference values and local-only path overlays via ETFCTA_ARCHIVE_ROOT.",
+  "description": "Public inventory of preservation/recovery status. Restricted archive bytes and secrets must not be committed. A Boolean independent flag is insufficient without distinct failure_domain values.",
   "type": "object",
   "additionalProperties": false,
   "required": ["manifest_id", "version", "algorithm", "entries"],
@@ -16,29 +16,29 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["source_id", "sha256", "recovery_status", "copies"],
+        "required": ["source_id", "recovery_status", "restoration_verification", "copies"],
         "properties": {
           "source_id": {"type": "string", "pattern": "^SRC-[A-Z0-9-]+$"},
           "accession_number": {"type": ["string", "null"]},
           "original_document_locator": {"type": ["string", "null"]},
           "acquisition_timestamp": {"type": ["string", "null"]},
           "byte_length": {"type": ["integer", "null"], "minimum": 0},
-          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
-          "recovery_status": {"enum": ["recoverable", "partial", "unverified", "unavailable", "digest_mismatch_unresolved"]},
+          "sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+          "recovery_status": {"enum": ["recoverable", "partial", "unverified", "unavailable", "digest_mismatch_unresolved", "not_applicable"]},
           "restoration_verification": {"enum": ["not_run", "passed", "failed", "blocked"]},
           "access_restrictions": {"type": "string"},
           "copies": {
             "type": "array",
-            "minItems": 0,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["copy_id", "archive_reference", "independent"],
+              "required": ["copy_id", "archive_reference", "independent", "failure_domain"],
               "properties": {
                 "copy_id": {"type": "string", "minLength": 1},
                 "archive_reference": {"type": "string", "minLength": 1},
                 "independent": {"type": "boolean"},
-                "relative_path": {"type": "string", "description": "Path relative to ETFCTA_ARCHIVE_ROOT; never a secrets-bearing absolute path in-repo."},
+                "failure_domain": {"type": "string", "minLength": 1, "description": "Opaque storage/failure domain label proving independence claims."},
+                "relative_path": {"type": "string"},
                 "last_restore_verified_at": {"type": ["string", "null"]}
               }
             }

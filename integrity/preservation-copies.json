@@ -1,9 +1,129 @@
 {
   "manifest_id": "ETFCTA-PRESERVATION-COPIES-001",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "algorithm": "sha256",
-  "notes": "Public metadata inventory only. Restricted archive bytes, credentials, and absolute private paths are excluded. A checksum alone is not proof of recoverability; restoration_verification remains not_run until two independent copies are restored and digest-matched under ETFCTA_ARCHIVE_ROOT.",
+  "notes": "Public preservation inventory for every canonical source. Exit 0 with warnings is not archival readiness. Independent-copy restoration requires two distinct failure domains restored under ETFCTA_ARCHIVE_ROOT.",
   "entries": [
+    {
+      "source_id": "SRC-KMLM-PROSPECTUS-20260625",
+      "accession_number": null,
+      "original_document_locator": "https://kraneshares.com/resources/compliance/2026_06_25_kraneshares_statutory.prospectus.pdf",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "8d0332b2214feac8221e9465f569fe99aa670262dc9e858f03b210002cbc1cd4",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-KMLM-SAI-20260625",
+      "accession_number": null,
+      "original_document_locator": "https://kraneshares.com/resources/compliance/2026_06_25_kraneshares_SAI.pdf",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "c5d5fd75c503fd278655d54f1db22b7c13c3f2ddb6e800411847649063f63a6f",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-KMLM-FUND-PAGE-20260718",
+      "accession_number": null,
+      "original_document_locator": "https://kraneshares.com/etf/kmlm/",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "71ccaf8385f78354159eac9d04f1f42e89525c5f78c2ee362ac49f1ba5c88b08",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-KMLM-HOLDINGS-20260717",
+      "accession_number": null,
+      "original_document_locator": "https://kraneshares.com/csv/07_17_2026_kmlm_holdings.csv",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "ff99abea531d396c9a0e9928e448f21a1223881f1596d0cb771e4d8d45f70224",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-KMLM-SEC-METADATA-20260220",
+      "accession_number": "0001829126-26-001868",
+      "original_document_locator": "https://www.sec.gov/Archives/edgar/data/1547576/000182912626001868/0001829126-26-001868-index.htm",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": null,
+      "recovery_status": "unavailable",
+      "restoration_verification": "blocked",
+      "access_restrictions": "SEC metadata was verified at its stable EDGAR locator; automated byte preservation was rate-limited during admission.",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-DBMF-PROSPECTUS-20250429",
+      "accession_number": null,
+      "original_document_locator": "https://imgpfunds.com/wp-content/uploads/pdfs/forms-and-documents/DBMF-Prospectus.pdf",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "50fa73a96820964b5975efe064d57cb245b23eeb8c2655e18eb2be3617e6325c",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-DBMF-SAI-20250429",
+      "accession_number": null,
+      "original_document_locator": "https://imgpfunds.com/wp-content/uploads/pdfs/forms-and-documents/DBMF-SAI.pdf",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "ec4edf7966591a272ad37c944793331ebc120d95ab3097a320ded0456919848c",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-DBMF-FACTSHEET-202604",
+      "accession_number": null,
+      "original_document_locator": "https://www.imgp.com/wp-content/uploads/2026/04/DBMF_FACTSHEET_EN.pdf",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "0e768ec24a8fa93d0f96f7288b710f3f2b9581faee39c5d521e7e95ba613e832",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-DBMF-FUND-PAGE-20260718",
+      "accession_number": null,
+      "original_document_locator": "https://www.imgp.com/dbmf-etf/",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": "ea289386d91ecfe3caaea81a4c27e2a3728c31e90dfbd909effa4f53bd22b238",
+      "recovery_status": "unverified",
+      "restoration_verification": "not_run",
+      "access_restrictions": "restricted; public inventory only — independent archive copies not verified in this repository",
+      "copies": []
+    },
+    {
+      "source_id": "SRC-DBMF-SEC-485BPOS-202606",
+      "accession_number": "0001193125-26-196761",
+      "original_document_locator": "https://www.sec.gov/Archives/edgar/data/1020425/000119312526196761/d44398d485bpos.htm",
+      "acquisition_timestamp": "2026-07-18",
+      "byte_length": null,
+      "sha256": null,
+      "recovery_status": "unavailable",
+      "restoration_verification": "blocked",
+      "access_restrictions": "Verified at stable EDGAR locator; no local byte capture used for decision support.",
+      "copies": []
+    },
     {
       "source_id": "SRC-CTA-497K-20251101",
       "accession_number": "0001829126-25-008748",
@@ -13,16 +133,16 @@
       "sha256": "3c97b1983f65041a80bf13d86b90a8e0dd26500c320531066da5f51eb4089eff",
       "recovery_status": "digest_mismatch_unresolved",
       "restoration_verification": "not_run",
-      "access_restrictions": "restricted; internal archive bytes not published",
+      "access_restrictions": "restricted; original reviewed bytes not recovered in authorized locations",
       "copies": [],
       "unresolved_digests": [
         {
           "sha256": "3c97b1983f65041a80bf13d86b90a8e0dd26500c320531066da5f51eb4089eff",
-          "provenance": "Canonical registry historical preservation digest recorded at CTA admission (data release 0.5.0 / site 1.7.0). Original reviewed bytes not present in the authorized repository history."
+          "provenance": "Canonical historical preservation digest at CTA admission. Original reviewed bytes not present in authorized repository history or configured local archives."
         },
         {
           "sha256": "005e071fd97a3e5de9715a91f70dff6cebb1789d5d68f3bd50d262d7480a260e",
-          "provenance": "SHA-256 of a subsequently retrieved EDGAR version reported during the prior Phase 2C audit. Retained for reconciliation; does not replace the historical digest."
+          "provenance": "SHA-256 of a subsequently retrieved EDGAR version from the prior Phase 2C audit. Retained for reconciliation; does not replace the historical digest."
         }
       ]
     }

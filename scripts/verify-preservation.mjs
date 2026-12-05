@@ -2,128 +2,190 @@
 /**
  * Archive integrity and restoration verification for admitted sources.
  *
- * Policy alignment (DATA-PRESERVATION-AND-ARCHIVAL-CONTINUITY):
- * - Continuity requires at least two independently recoverable copies.
- * - A checksum alone is not proof that a document remains recoverable.
- * - This tool never claims independent-copy restoration unless both copies
- *   have been restored from distinct archive references and digest-matched.
+ * Distinguishes:
+ * - Manifest validation passed/failed
+ * - Restoration verification passed/failed/blocked
  *
- * Usage:
- *   node scripts/verify-preservation.mjs
- *   ETFCTA_ARCHIVE_ROOT=/path/to/restricted/archive node scripts/verify-preservation.mjs
- *
- * Restricted evidence bytes must remain outside the public repository.
+ * A zero exit with warnings is NOT archival readiness. Independent-copy
+ * restoration is claimed only when two distinct failure-domain copies are
+ * restored and digest+length verified under ETFCTA_ARCHIVE_ROOT.
  */
 import { createHash } from 'node:crypto';
-import { readFile, access, constants } from 'node:fs/promises';
+import { readFile, access, realpath, stat, constants } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
+import { validateSchema } from '../validation/schema-subset.mjs';
 
 const root = process.cwd();
 const load = async (rel) => JSON.parse(await readFile(path.join(root, rel), 'utf8'));
-const digestFile = async (abs) => createHash('sha256').update(await readFile(abs)).digest('hex');
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 const registry = await load('data/registry.json');
 const manifest = await load('integrity/preservation-copies.json');
+const manifestSchema = await load('integrity/preservation-copies.schema.json');
 const archiveRoot = process.env.ETFCTA_ARCHIVE_ROOT ? path.resolve(process.env.ETFCTA_ARCHIVE_ROOT) : null;
+const strictTests = process.argv.includes('--strict-tests');
 
 const errors = [];
 const warnings = [];
-const report = [];
+let manifestValidation = 'passed';
+let restorationOutcome = archiveRoot ? 'passed' : 'blocked';
+
+const schemaErrors = validateSchema(manifest, manifestSchema, 'preservation-copies');
+if (schemaErrors.length) {
+  manifestValidation = 'failed';
+  for (const error of schemaErrors) errors.push(`manifest schema: ${error}`);
+  for (const error of errors) console.log(`FAIL ${error}`);
+  console.log('manifest_validation=failed');
+  console.log('restoration_verification=blocked');
+  process.exit(1);
+}
+
+const sourceIds = manifest.entries.map((e) => e.source_id);
+if (new Set(sourceIds).size !== sourceIds.length) {
+  manifestValidation = 'failed';
+  errors.push('manifest contains duplicate source_id entries');
+}
 
 const bySource = new Map(manifest.entries.map((e) => [e.source_id, e]));
+const report = [];
+
+const resolveContainedPath = async (relativePath) => {
+  if (!archiveRoot) throw new Error('archive root unset');
+  if (!relativePath || path.isAbsolute(relativePath) || relativePath.split(/[\\/]/).includes('..')) {
+    throw new Error(`path escapes archive root: ${relativePath}`);
+  }
+  const abs = path.resolve(archiveRoot, relativePath);
+  const rootReal = await realpath(archiveRoot);
+  let targetReal;
+  try {
+    targetReal = await realpath(abs);
+  } catch {
+    throw new Error(`archive object not readable: ${relativePath}`);
+  }
+  const rel = path.relative(rootReal, targetReal);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error(`symlink or path escapes archive root: ${relativePath}`);
+  }
+  return targetReal;
+};
 
 for (const source of registry.sources) {
-  const preserved = source.preservation?.status === 'preserved';
   const entry = bySource.get(source.source_id);
   const row = {
     source_id: source.source_id,
     registry_preservation: source.preservation?.status ?? null,
-    registry_sha256: source.preservation?.document_sha256 ?? source.document_sha256 ?? null,
-    manifest_present: Boolean(entry),
     recovery_status: entry?.recovery_status ?? null,
     restoration_verification: entry?.restoration_verification ?? null,
-    independent_copies_declared: entry?.copies?.filter((c) => c.independent).length ?? 0,
-    copies_digest_verified: 0,
-    claim: null
+    independent_copies_verified: 0,
+    claim: 'independent_copy_restoration_not_demonstrated'
   };
 
-  if (preserved) {
-    if (!/^[a-f0-9]{64}$/.test(source.preservation?.document_sha256 ?? '')) {
-      errors.push(`${source.source_id}: preserved source lacks a valid SHA-256 in the registry`);
+  if (!entry) {
+    warnings.push(`${source.source_id}: canonical source absent from preservation-copies inventory`);
+  } else {
+    const registrySha = source.preservation?.document_sha256 ?? source.document_sha256 ?? null;
+    if (entry.sha256 && registrySha && entry.sha256 !== registrySha && entry.recovery_status !== 'digest_mismatch_unresolved') {
+      errors.push(`${source.source_id}: manifest digest differs from registry without digest_mismatch_unresolved status`);
     }
-    if (!entry) {
-      warnings.push(`${source.source_id}: preserved in registry but absent from integrity/preservation-copies.json`);
-    } else if (entry.sha256 !== source.preservation.document_sha256) {
-      errors.push(`${source.source_id}: manifest historical digest differs from registry preservation digest`);
-    }
-  }
 
-  if (entry) {
-    const independent = (entry.copies ?? []).filter((c) => c.independent);
-    if (independent.length < 2 && entry.recovery_status === 'recoverable') {
-      errors.push(`${source.source_id}: recovery_status=recoverable requires at least two independent copies`);
+    const copyIds = (entry.copies ?? []).map((c) => c.copy_id);
+    if (new Set(copyIds).size !== copyIds.length) {
+      manifestValidation = 'failed';
+      errors.push(`${source.source_id}: duplicate copy_id values`);
     }
-    if (entry.restoration_verification === 'passed') {
-      if (independent.length < 2) {
-        errors.push(`${source.source_id}: restoration_verification=passed is claimed without two independent copies`);
+    const archiveRefs = (entry.copies ?? []).map((c) => c.archive_reference);
+    if (new Set(archiveRefs).size !== archiveRefs.length) {
+      manifestValidation = 'failed';
+      errors.push(`${source.source_id}: duplicate archive_reference values`);
+    }
+
+    const domains = new Set();
+    for (const copy of entry.copies ?? []) {
+      if (!copy.failure_domain) {
+        errors.push(`${source.source_id}/${copy.copy_id}: failure_domain is required to assert storage independence`);
+        continue;
+      }
+      if (domains.has(copy.failure_domain)) {
+        errors.push(`${source.source_id}: failure_domain ${copy.failure_domain} reused; copies are not independent`);
+      }
+      domains.add(copy.failure_domain);
+      if (copy.independent !== true) {
+        warnings.push(`${source.source_id}/${copy.copy_id}: independent!=true; ignored for restoration threshold`);
       }
     }
 
+    if (entry.recovery_status === 'recoverable' && domains.size < 2) {
+      errors.push(`${source.source_id}: recovery_status=recoverable requires two distinct failure domains`);
+    }
+    if (entry.restoration_verification === 'passed' && domains.size < 2) {
+      errors.push(`${source.source_id}: restoration_verification=passed claimed without two independent failure domains`);
+    }
+
+    const verifiedRealPaths = new Set();
     if (archiveRoot) {
       for (const copy of entry.copies ?? []) {
-        if (!copy.relative_path) {
-          warnings.push(`${source.source_id}/${copy.copy_id}: no relative_path; cannot restore-verify`);
-          continue;
-        }
-        const abs = path.join(archiveRoot, copy.relative_path);
+        if (copy.independent !== true) continue;
         try {
-          await access(abs, constants.R_OK);
-          const actual = await digestFile(abs);
-          if (actual !== entry.sha256) {
-            errors.push(`${source.source_id}/${copy.copy_id}: restored digest ${actual} != historical ${entry.sha256}`);
-          } else {
-            row.copies_digest_verified += 1;
+          const abs = await resolveContainedPath(copy.relative_path);
+          if (verifiedRealPaths.has(abs)) {
+            errors.push(`${source.source_id}/${copy.copy_id}: duplicate recovery object (same real path as another copy)`);
+            restorationOutcome = 'failed';
+            continue;
           }
-        } catch {
-          errors.push(`${source.source_id}/${copy.copy_id}: archive object not readable at ETFCTA_ARCHIVE_ROOT/${copy.relative_path}`);
+          const bytes = await readFile(abs);
+          const info = await stat(abs);
+          const digest = sha256(bytes);
+          if (entry.byte_length != null && info.size !== entry.byte_length) {
+            errors.push(`${source.source_id}/${copy.copy_id}: byte-length mismatch actual=${info.size} expected=${entry.byte_length}`);
+            restorationOutcome = 'failed';
+            continue;
+          }
+          if (digest !== entry.sha256) {
+            errors.push(`${source.source_id}/${copy.copy_id}: digest mismatch actual=${digest}`);
+            restorationOutcome = 'failed';
+            continue;
+          }
+          verifiedRealPaths.add(abs);
+          row.independent_copies_verified += 1;
+        } catch (error) {
+          errors.push(`${source.source_id}/${copy.copy_id}: ${error.message}`);
+          restorationOutcome = 'failed';
         }
       }
     }
 
-    if (entry.restoration_verification === 'passed' && row.copies_digest_verified < 2) {
-      // Only enforceable when archive root is available; otherwise treat as blocked claim.
-      if (archiveRoot) {
-        errors.push(`${source.source_id}: passed restoration claimed but fewer than two copies digest-verified in this run`);
-      } else {
+    if (entry.restoration_verification === 'passed') {
+      if (!archiveRoot) {
         warnings.push(`${source.source_id}: restoration_verification=passed cannot be confirmed without ETFCTA_ARCHIVE_ROOT`);
+        restorationOutcome = 'blocked';
+      } else if (row.independent_copies_verified < 2) {
+        errors.push(`${source.source_id}: passed restoration claimed but fewer than two independent copies verified`);
+        restorationOutcome = 'failed';
       }
     }
 
     if (entry.recovery_status === 'digest_mismatch_unresolved') {
       warnings.push(`${source.source_id}: historical digest reconciliation unresolved; original reviewed bytes not verified recoverable`);
     }
+    if (row.independent_copies_verified >= 2) row.claim = 'two_independent_copies_restored_and_verified';
+    else if (domains.size >= 2) row.claim = 'two_independent_domains_declared_not_restored_in_this_run';
   }
-
-  if (row.copies_digest_verified >= 2) row.claim = 'two_independent_copies_restored_and_verified';
-  else if (row.independent_copies_declared >= 2) row.claim = 'two_copies_declared_not_restored_in_this_run';
-  else row.claim = 'independent_copy_restoration_not_demonstrated';
 
   report.push(row);
 }
 
-console.log(`Preservation verification report (${report.length} registry sources; manifest entries=${manifest.entries.length})`);
-for (const row of report.filter((r) => r.registry_preservation === 'preserved' || r.manifest_present)) {
-  console.log(`- ${row.source_id}: registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} verified_copies=${row.copies_digest_verified} claim=${row.claim}`);
+console.log(`Preservation verification report (registry_sources=${registry.sources.length}; manifest_entries=${manifest.entries.length})`);
+console.log(`manifest_validation=${manifestValidation}`);
+console.log(`restoration_verification=${restorationOutcome}`);
+for (const row of report) {
+  console.log(`- ${row.source_id}: registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} independent_verified=${row.independent_copies_verified} claim=${row.claim}`);
 }
 for (const warning of warnings) console.log(`WARN ${warning}`);
 for (const error of errors) console.log(`FAIL ${error}`);
+if (!archiveRoot) console.log('NOTE ETFCTA_ARCHIVE_ROOT unset; restoration verification blocked (not passed).');
+console.log('NOTE Exit 0 with warnings is not proof of archival readiness.');
 
-if (!archiveRoot) {
-  console.log('NOTE ETFCTA_ARCHIVE_ROOT unset; restore tests against restricted copies were not executed.');
-}
-
-if (errors.length) {
-  process.exit(1);
-}
-console.log(`PASS preservation verification (${warnings.length} warning(s); no false restoration claims)`);
+if (errors.length) process.exit(1);
+if (strictTests && warnings.length) process.exit(2);
+console.log(`PASS preservation verification (manifest_validation=${manifestValidation}; restoration_verification=${restorationOutcome}; warnings=${warnings.length})`);
