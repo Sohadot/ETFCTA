@@ -8,7 +8,7 @@
     "integrity_manifest_sha256": "c86ae1879cca663892649bc83bc6ea9f423f4213adc6cd9d7d7be5c9f11e44eb",
     "release_manifest_sha256": "96f40dc0a1f99f7fff0b2809cb73208ecf3097be1dec189aa1356c3aabcd7fa2"
   },
-  "source_commit_sha": "d7bcdcee18ddb57b46e7cb1b30b0d1bd95d68fd5",
+  "source_commit_sha": "46bfa57313a8aa0091804bd7d6bfeac8a6ed0fea",
   "attestation_commit_sha": "self",
   "gal_contract": "GAL-001-v0.1.0",
   "checker_version": "0.1.0",
@@ -22,7 +22,7 @@
     "security_standard": "SSS-001-v0.1.0",
     "release_standard": "RGS-001-v0.1.0"
   },
-  "attested_at": "2026-12-05T15:01:57.709Z",
+  "attested_at": "2026-12-05T15:29:49.211Z",
   "gate_results": {
     "content_governance": "pass",
     "reference_integrity": "pass",
