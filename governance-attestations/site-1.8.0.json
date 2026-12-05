@@ -4,11 +4,11 @@
   "subject": {
     "site_release": "1.8.0",
     "data_release": "0.5.0",
-    "governed_tree_sha256": "eb4ad2b62f712f97d12eb741781efa4c19649d97b4f5dcbeeb670d4e368e9aff",
-    "integrity_manifest_sha256": "d9cb03da8131372e7b7ddcc422899bfde2beaef7f33d6b65972715fa80aebc22",
-    "release_manifest_sha256": "1407f5f6381d2a1796b9b06eb165e0756fdd7e03869d883968ddee2286acba9c"
+    "governed_tree_sha256": "1fdd4e18e67eb35b0990e3411723f0331abf6c06d9e80b25e56c69d1bc0a4bcd",
+    "integrity_manifest_sha256": "b954face1a2d5d1911172968251a804cba7cf5096d7001951c8db05a4156c287",
+    "release_manifest_sha256": "0047c3d015d5cb89135d87da043fddc79f7de7e6fb4c3c28859c149c84779db3"
   },
-  "source_commit_sha": "227ec322f099c0332a07fcf72533e4168cbcb40a",
+  "source_commit_sha": "d7dd7eaa2a61bb88202de23575e7e65e35891470",
   "attestation_commit_sha": "self",
   "gal_contract": "GAL-001-v0.1.0",
   "checker_version": "0.1.0",
@@ -22,7 +22,7 @@
     "security_standard": "SSS-001-v0.1.0",
     "release_standard": "RGS-001-v0.1.0"
   },
-  "attested_at": "2026-07-26T11:30:51.147Z",
+  "attested_at": "2026-12-05T13:08:31.551Z",
   "gate_results": {
     "content_governance": "pass",
     "reference_integrity": "pass",
@@ -40,9 +40,8 @@
     "entry_count": 32
   },
   "external_link_summary": {
-    "reachable": 6,
-    "rate_limited": 3,
-    "redirected": 2
+    "reachable": 7,
+    "redirected": 4
   },
   "commit_signature_status": "not_measured"
 }
