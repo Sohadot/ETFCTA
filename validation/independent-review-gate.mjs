@@ -188,21 +188,125 @@ export function evaluateIndependentReview({
     return { ok: true, expected };
   };
 
+  const relatedReviews = (kind, id) => reviews
+    .filter((item) => item.target_kind === kind && item.target_id === id)
+    .sort(compareReviewOrder);
+
   /**
    * An earlier authorizing review stays superseded once a later blocking review
    * exists. A subsequent approving outcome does not revive the earlier record;
-   * mandatory coverage must come from a new valid mandatory authorization.
+   * mandatory coverage must come from a new valid mandatory authorization that
+   * explicitly resolves outstanding blocks.
    */
   const approvalNotSuperseded = (review, kind, id) => {
-    const related = reviews
-      .filter((item) => item.target_kind === kind && item.target_id === id)
-      .sort(compareReviewOrder);
+    const related = relatedReviews(kind, id);
     const index = related.findIndex((item) => item.review_id === review.review_id);
     if (index < 0) return { ok: false, reason: 'review not found on target timeline' };
     for (let i = index + 1; i < related.length; i += 1) {
       const later = related[i];
       if (blockingOutcomes.has(later.outcome)) {
         return { ok: false, reason: `superseded by later ${later.outcome} review ${later.review_id}; a later approval does not revive this authorization` };
+      }
+    }
+    return { ok: true };
+  };
+
+  const isMandatoryPublishingReview = (review) =>
+    publishing.has(review.outcome)
+    && (review.review_purpose ?? 'mandatory') !== 'voluntary_assurance';
+
+  /** Find the later mandatory approval that claims to resolve a specific block. */
+  const resolverForBlock = (related, blockIdx, throughIdx) => {
+    const block = related[blockIdx];
+    for (let i = blockIdx + 1; i <= throughIdx; i += 1) {
+      const candidate = related[i];
+      if (!isMandatoryPublishingReview(candidate)) continue;
+      if (candidate.resolves_blocking_review_id === block.review_id) return candidate;
+    }
+    return null;
+  };
+
+  /**
+   * Explicit resolution of a blocking review: matching id, chronological order,
+   * trigger coverage at least as broad as the block, and documented dispositions.
+   */
+  const resolutionIntegrity = (approval, block) => {
+    if ((approval.review_purpose ?? 'mandatory') === 'voluntary_assurance') {
+      return { ok: false, reason: 'voluntary_assurance cannot resolve a blocking review' };
+    }
+    if (approval.resolves_blocking_review_id !== block.review_id) {
+      return { ok: false, reason: `approval does not explicitly resolve blocking review ${block.review_id}` };
+    }
+    const approvalTime = reviewInstant(approval);
+    const blockTime = reviewInstant(block);
+    if (Number.isNaN(approvalTime) || Number.isNaN(blockTime) || approvalTime < blockTime) {
+      return { ok: false, reason: `resolving approval ${approval.review_id} must be chronologically after blocking review ${block.review_id}` };
+    }
+    if (approvalTime === blockTime) {
+      const approvalSeq = Number.isInteger(approval.sequence) ? approval.sequence : 0;
+      const blockSeq = Number.isInteger(block.sequence) ? block.sequence : 0;
+      if (approvalSeq <= blockSeq) {
+        return { ok: false, reason: `resolving approval ${approval.review_id} must order after blocking review ${block.review_id}` };
+      }
+    }
+    const blockTriggers = block.triggers ?? [];
+    const approvalTriggers = new Set(approval.triggers ?? []);
+    const missingFromBlock = blockTriggers.filter((trigger) => !approvalTriggers.has(trigger));
+    if (missingFromBlock.length) {
+      return {
+        ok: false,
+        reason: `resolving approval ${approval.review_id} is narrower than blocking review ${block.review_id}; missing triggers: ${missingFromBlock.join(', ')}`
+      };
+    }
+    if (!nonEmpty(approval.scope_reviewed)) {
+      return { ok: false, reason: `resolving approval ${approval.review_id} requires relevant scope_reviewed` };
+    }
+    const dispositions = approval.objection_dispositions ?? [];
+    if (!Array.isArray(dispositions) || dispositions.length === 0 || !dispositions.every((item) => nonEmpty(item))) {
+      return {
+        ok: false,
+        reason: `resolving approval ${approval.review_id} requires nonempty objection_dispositions for blocking review ${block.review_id}`
+      };
+    }
+    return { ok: true };
+  };
+
+  /** Outstanding blocks through this review must each be explicitly resolved. */
+  const outstandingBlocksResolved = (review, kind, id) => {
+    const related = relatedReviews(kind, id);
+    const index = related.findIndex((item) => item.review_id === review.review_id);
+    if (index < 0) return { ok: false, reason: 'review not found on target timeline' };
+    if (nonEmpty(review.resolves_blocking_review_id)) {
+      const targetBlock = related.find((item) => item.review_id === review.resolves_blocking_review_id);
+      if (!targetBlock || !blockingOutcomes.has(targetBlock.outcome)) {
+        return {
+          ok: false,
+          reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} does not identify a blocking review on this target`
+        };
+      }
+      const blockIdx = related.findIndex((item) => item.review_id === targetBlock.review_id);
+      if (blockIdx < 0 || blockIdx >= index) {
+        return {
+          ok: false,
+          reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} must precede the resolving approval`
+        };
+      }
+      const check = resolutionIntegrity(review, targetBlock);
+      if (!check.ok) return check;
+    }
+    for (let blockIdx = 0; blockIdx < index; blockIdx += 1) {
+      const block = related[blockIdx];
+      if (!blockingOutcomes.has(block.outcome)) continue;
+      const resolver = resolverForBlock(related, blockIdx, index);
+      if (!resolver) {
+        return {
+          ok: false,
+          reason: `blocking review ${block.review_id} remains unresolved; a later approval must explicitly reference it`
+        };
+      }
+      if (resolver.review_id === review.review_id) {
+        const check = resolutionIntegrity(review, block);
+        if (!check.ok) return check;
       }
     }
     return { ok: true };
@@ -225,6 +329,7 @@ export function evaluateIndependentReview({
     if (!triggersValidForPurpose(review, entityTriggers).ok) return false;
     if (!digestMatches(review, target).ok) return false;
     if (!approvalNotSuperseded(review, kind, id).ok) return false;
+    if (!outstandingBlocksResolved(review, kind, id).ok) return false;
     return true;
   };
 
@@ -276,8 +381,14 @@ export function evaluateIndependentReview({
         push(eligibility.ok, `${label}: ${eligibility.reason}.`);
         const digestCheck = digestMatches(review, target);
         push(digestCheck.ok, `${label}: ${digestCheck.reason}.`);
-        // Superseded historical approvals remain auditable records; they are
-        // excluded from validApproval rather than failing the whole gate.
+        // Historical superseded approvals remain auditable. Resolution checks
+        // apply to current authorizing records; stale approvals are excluded
+        // from validApproval via approvalNotSuperseded without permanently
+        // blocking a later legitimate resolving review.
+        if ((review.review_purpose ?? 'mandatory') !== 'voluntary_assurance') {
+          const resolutionCheck = outstandingBlocksResolved(review, target.kind, review.target_id);
+          if (!resolutionCheck.ok) push(false, `${label}: ${resolutionCheck.reason}.`);
+        }
       }
     }
   }

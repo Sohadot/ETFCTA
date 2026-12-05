@@ -54,7 +54,10 @@ A review authorizes publication only when:
 - scope, rationale, and admitted target-relevant evidence are recorded;
 - `target_content_digest` matches the current [RSD-001](REVIEW-SUBJECT-DIGEST.md) subject digest;
 - the approval has not been superseded by a later unresolved `changes_required` / `not_resolved` on the same target;
+- when a prior blocking review exists on the same target, a later mandatory approval explicitly references that blocking review (`resolves_blocking_review_id`), covers at least its triggers and scope obligations, records nonempty `objection_dispositions`, binds the current subject digest, and is chronologically after the block; voluntary assurance never resolves a block;
 - for mandatory reviews, every claimed trigger is an actual applicable governed condition, and all applicable triggers are covered.
+
+Historical review records remain auditable. A superseded or stale approval does not authorize current publication, and retaining that historical record does not permanently prevent a later valid resolving review.
 
 The gate is enforced by `npm run verify:all` and `release:verify`.
 

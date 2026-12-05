@@ -46,6 +46,8 @@
     "date": {"type": "string", "format": "date"},
     "recorded_at": {"type": "string", "format": "date-time", "description": "Authoritative chronological instant for supersession ordering."},
     "sequence": {"type": "integer", "minimum": 1, "description": "Optional same-instant ordering key; not a substitute for recorded_at."},
+    "resolves_blocking_review_id": {"type": ["string", "null"], "pattern": "^IRV-[A-Z0-9-]+$", "description": "When restoring authorization after changes_required/not_resolved, must reference the specific blocking review being resolved."},
+    "objection_dispositions": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Documented disposition of outstanding objections from the referenced blocking review. Required when resolves_blocking_review_id is set."},
     "approval_record": {"type": "string", "minLength": 1},
     "outcome": {"enum": ["approved", "approved_with_limitations", "changes_required", "not_resolved", "recused"]}
   }

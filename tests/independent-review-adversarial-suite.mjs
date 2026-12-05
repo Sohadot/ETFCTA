@@ -303,6 +303,10 @@ pos('decisions that do not trigger mandatory review', clone(registry), appointed
     sequence: 1,
     outcome: 'approved',
     agreement: 'agree',
+    resolves_blocking_review_id: 'IRV-GATE-002',
+    objection_dispositions: [
+      'Re-reviewed primary disclosure after the requested clarification and confirmed ECS-SF-R01 still applies.'
+    ],
     target_content_digest: digestFor(r, 'decision', TARGET)
   });
   pos('later authorizing review restores coverage after changes_required', r, appointedRegister([approval, blocking, restored]));
@@ -405,6 +409,110 @@ for (const [label, mutate] of [
       [appointment(), appointment({ appointment_id: 'APR-TEST-001', reviewer_identity: OTHER_REVIEWER })]
     ),
     'duplicate appointment_id'
+  );
+}
+
+// V1.2.1 — explicit blocking-review resolution
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const blocking = baseReview(r, {
+    review_id: 'IRV-BLOCK-001',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const silent = baseReview(r, {
+    review_id: 'IRV-LATER-001',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  assertError(
+    'later mandatory approval without explicit blocking-review reference cannot authorize',
+    r,
+    appointedRegister([blocking, silent]),
+    'remains unresolved'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blocking = baseReview(r, {
+    review_id: 'IRV-BLOCK-002',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const narrower = baseReview(r, {
+    review_id: 'IRV-LATER-002',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-BLOCK-002',
+    objection_dispositions: ['Addressed only the legal sensitivity objection.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  assertError(
+    'narrower later approval cannot silently resolve an outstanding blocking review',
+    r,
+    appointedRegister([blocking, narrower]),
+    'narrower than blocking review'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const blocking = baseReview(r, {
+    review_id: 'IRV-BLOCK-003',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const unrelated = baseReview(r, {
+    review_id: 'IRV-LATER-003',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    resolves_blocking_review_id: 'IRV-DOES-NOT-EXIST',
+    objection_dispositions: ['Disposition against a non-existent block.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  assertError(
+    'unrelated later approval cannot silently resolve an outstanding blocking review',
+    r,
+    appointedRegister([blocking, unrelated]),
+    'does not identify a blocking review'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const stale = baseReview(r, {
+    review_id: 'IRV-STALE-001',
+    recorded_at: '2026-07-26T15:00:00.000Z',
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  const blocking = baseReview(r, {
+    review_id: 'IRV-BLOCK-004',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const restored = baseReview(r, {
+    review_id: 'IRV-RESOLVE-004',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    resolves_blocking_review_id: 'IRV-BLOCK-004',
+    objection_dispositions: [
+      'Retained historical stale approval for audit; issued a new authorizing review after addressing the block.'
+    ],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  pos(
+    'historical superseded approval retained while a later explicit resolution authorizes',
+    r,
+    appointedRegister([stale, blocking, restored])
   );
 }
 
