@@ -1,5 +1,10 @@
 # Changelog
 
+## Phase 2C Integrity Closure Candidate — site release 1.8.1 — 2026-12-05
+
+- Corrective candidate on `hardening/phase-2c-integrity-v1`: RSD-001-v2 subject binding, supersession semantics, preservation outcome honesty, seven-trigger alignment, DBMF metadata correction, and `voluntary_assurance`.
+- Preserves the original published site 1.8.0 attestation and release identity. Does not appoint a reviewer, change classifications, admit evidence, merge, or deploy.
+
 ## Phase 2C — Independent Review Capability — site release 1.8.0 — 2026-07-26
 
 - Established an independent review capability without appointing a reviewer: published the Independent Review Standard (IRS-001), Reviewer Qualification Profile, Conflict of Interest Disclosure, Second Review Checklist, Review Outcome Schema, and Reviewer Decision Boundary.
