@@ -128,7 +128,7 @@
       "source_type": "sec_filing_metadata",
       "title": "Litman Gregory Funds Trust Form 485BPOS",
       "authority": "U.S. Securities and Exchange Commission",
-      "effective_date": "2026-06-01",
+      "effective_date": "2026-04-30",
       "retrieved_at": "2026-07-18",
       "filing_form": "485BPOS",
       "accession_number": "0001193125-26-196761",
@@ -144,7 +144,17 @@
         "access": "unavailable",
         "retrievability": "unavailable",
         "public_locator": null
-      }
+      },
+      "metadata_corrections": [
+        {
+          "field": "effective_date",
+          "previous_value": "2026-06-01",
+          "new_value": "2026-04-30",
+          "corrected_at": "2026-12-05",
+          "reason": "Align source metadata with official SEC EDGAR effectiveness date for accession 0001193125-26-196761. Metadata correction only; not a classification correction.",
+          "verification_source": "https://www.sec.gov/Archives/edgar/data/1020425/000119312526196761/0001193125-26-196761-index.htm"
+        }
+      ]
     }
   ],
   "evidence": [
