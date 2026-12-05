@@ -1,0 +1,12 @@
+# Repository-scoped line endings for cross-platform integrity hashes.
+# Does not rewrite historical blobs; keeps working-tree checkouts LF-aligned
+# with the attested content identity used by SSS-R04 / release verification.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.bin binary
