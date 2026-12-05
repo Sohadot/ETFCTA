@@ -8,7 +8,7 @@
     },
     {
       "path": "data/evidence-status.json",
-      "sha256": "f2d2c18662a96c8c2ddcd248cbba908861ee975fc4ab8ca85e79b06850994a0f"
+      "sha256": "52d513251b18b3b322db16d7626dccbcaf8e0cd274dad21087cbfcfb7ca4a979"
     },
     {
       "path": "data/funds/cta.json",
@@ -16,7 +16,7 @@
     },
     {
       "path": "data/funds/dbmf.json",
-      "sha256": "9ce62e0b7a27ece625275ea4587cda2499e8a453224e403bc2642c2221e55ccb"
+      "sha256": "d432bdec6f4a4074c5ca5a36bc35c3ad7533d4caa2ec32d9eb0653dd39ca90fe"
     },
     {
       "path": "data/funds/kmlm.json",
@@ -28,7 +28,7 @@
     },
     {
       "path": "data/registry.json",
-      "sha256": "e62a43ee433dd234764259f1eb7db8cb277f793b0f9756cf400287794fb1b37e"
+      "sha256": "46200e4652c814ecc50bdc608771361e1f121ed106b194c05b58d20d479d32c9"
     },
     {
       "path": "data/releases/0.4.0.json",
@@ -44,11 +44,15 @@
     },
     {
       "path": "governance/REVIEW-OUTCOME-SCHEMA.json",
-      "sha256": "d23251e8720d6d9f01cee66227f1a871de22609851aa6c21e7dd6fe4a75b02b7"
+      "sha256": "08558de1384f7812a655f9a6ff6bff6665c07efd2bd4bc8569caaaf2c2e03cb9"
+    },
+    {
+      "path": "governance/REVIEWER-APPOINTMENT-SCHEMA.json",
+      "sha256": "2924d1dad3d53e1e0efd66f61020f775ec224e0dbf82d2acc3c1ef1ba42e36b7"
     },
     {
       "path": "governance/independent-review-register.json",
-      "sha256": "f3474057d53f1ccbf1b02122ca01a91a1d08135fb1f9bae19a269602af0354a1"
+      "sha256": "d7952d767e6c74f3fc7f695cf8fa12578999412393eb00b31544a26accb3f9d1"
     },
     {
       "path": "knowledge/claim-registry.json",
@@ -100,7 +104,7 @@
     },
     {
       "path": "route-manifest.json",
-      "sha256": "a98a805550f8ce2eb5f6ea51b89487d8ffb2d80fc06eb2f04e979c846d947cff"
+      "sha256": "5c6328fc445d264f6ab49f34beed4377281382401043694f02553f84d635c31b"
     },
     {
       "path": "schemas/change.schema.json",
@@ -124,7 +128,7 @@
     },
     {
       "path": "schemas/source.schema.json",
-      "sha256": "1d997c14bfde57231238b8e5bb6b4b6191fdae3c66280baafd1fad4feda10805"
+      "sha256": "5ee87db8e70bcbed545d8251fe7a44dacf6addcef1ab2d93f9b89f451564f456"
     },
     {
       "path": "sitemap.xml",

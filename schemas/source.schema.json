@@ -28,6 +28,23 @@
         "preservation_locator":{"type":"string"},
         "limitation":{"type":"string"}
       }
+    },
+    "metadata_corrections": {
+      "type": "array",
+      "description": "Append-only source metadata corrections that are not classification corrections and do not auto-trigger IRS-001 material_correction.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "previous_value", "new_value", "corrected_at", "reason", "verification_source"],
+        "properties": {
+          "field": {"type": "string", "minLength": 1},
+          "previous_value": {"type": ["string", "null"]},
+          "new_value": {"type": ["string", "null"]},
+          "corrected_at": {"type": "string", "format": "date"},
+          "reason": {"type": "string", "minLength": 1},
+          "verification_source": {"type": "string", "minLength": 1}
+        }
+      }
     }
   }
 }

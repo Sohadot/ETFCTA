@@ -21,7 +21,20 @@ A candidate independent reviewer must demonstrate all of the following:
 
 ## Appointment
 
-Appointment is recorded as a governed Decision Log entry and reflected in the Transparency Register, with the reviewer's qualification basis and independence attestation. Until then, the register's `reviewer_appointment_status` remains `not_appointed`, and no review record may claim a reviewer who does not exist.
+Appointment is recorded as a governed Decision Log entry and reflected in the Transparency Register, and as a machine-readable appointment record under [`REVIEWER-APPOINTMENT-SCHEMA.json`](REVIEWER-APPOINTMENT-SCHEMA.json) with:
+
+- stable reviewer identity;
+- appointment identifier;
+- effective date and optional expiration;
+- optional revocation date;
+- qualification verification reference;
+- conflict/recusal status;
+- human identity verification status;
+- verifiable appointment approval reference.
+
+A reviewer name, string membership, or nonempty qualification statement is not proof of verified human identity. Only `identity_verification_status: human_verified` appointments may authorize reviews, and only when the review date falls within the appointment period and before any revocation. Historical reviews completed before a later revocation remain evaluable against the appointment state that existed on the review date; revocation ends authority to issue new reviews from that date forward.
+
+Until appointment, the register's `reviewer_appointment_status` remains `not_appointed`, `appointments` stays empty, and no review record may claim a reviewer who does not exist.
 
 ## Standing conflicts
 

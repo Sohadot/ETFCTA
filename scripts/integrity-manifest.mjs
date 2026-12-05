@@ -1,7 +1,7 @@
 import {readFile,readdir,stat,mkdir,writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-const roots=['schemas','protocol','knowledge','data']; const singles=['route-manifest.json','sitemap.xml','llms.txt','reference/glossary.json','reference/ontology.json','governance/REVIEW-OUTCOME-SCHEMA.json','governance/independent-review-register.json'];
+const roots=['schemas','protocol','knowledge','data']; const singles=['route-manifest.json','sitemap.xml','llms.txt','reference/glossary.json','reference/ontology.json','governance/REVIEW-OUTCOME-SCHEMA.json','governance/REVIEWER-APPOINTMENT-SCHEMA.json','governance/independent-review-register.json'];
 const files=[]; async function walk(dir){for(const name of await readdir(dir)){const file=path.posix.join(dir.replaceAll('\\','/'),name);const info=await stat(file);if(info.isDirectory())await walk(file);else if(/\.(json|md|xml|txt)$/.test(name))files.push(file);}}
 for(const root of roots) await walk(root); files.push(...singles); const unique=[...new Set(files)].sort();
 const digest=async file=>createHash('sha256').update(await readFile(file)).digest('hex');

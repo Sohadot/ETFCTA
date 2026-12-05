@@ -6,8 +6,11 @@
   "additionalProperties": false,
   "required": [
     "review_id",
+    "review_purpose",
+    "record_class",
     "target_kind",
     "target_id",
+    "target_content_digest",
     "triggers",
     "reviewer_identity",
     "qualification_basis",
@@ -19,14 +22,18 @@
     "reasoning",
     "limitations",
     "date",
+    "recorded_at",
     "approval_record",
     "outcome"
   ],
   "properties": {
     "review_id": {"type": "string", "pattern": "^IRV-[A-Z0-9-]+$"},
+    "review_purpose": {"enum": ["mandatory", "voluntary_assurance"]},
+    "record_class": {"enum": ["production", "synthetic", "pilot", "fixture"], "description": "Authorizing reviews require production. Synthetic/pilot/fixture never authorize."},
     "target_kind": {"enum": ["decision", "change"]},
     "target_id": {"type": "string", "pattern": "^(DEC|CHG)-[A-Z0-9-]+$"},
-    "triggers": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["source_conflict", "material_correction", "ecs_amendment", "legal_or_regulatory_sensitivity", "issuer_objection", "paid_classification_report", "commercial_relationship"]}},
+    "target_content_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$", "description": "RSD-001-v2 SHA-256 of the reviewed subject."},
+    "triggers": {"type": "array", "uniqueItems": true, "items": {"enum": ["source_conflict", "material_correction", "ecs_amendment", "legal_or_regulatory_sensitivity", "issuer_objection", "paid_classification_report", "commercial_relationship"]}, "description": "Mandatory reviews list applicable IRS-001 triggers. voluntary_assurance reviews must use an empty array."},
     "reviewer_identity": {"type": "string", "minLength": 1},
     "qualification_basis": {"type": "string", "minLength": 1},
     "conflict_present": {"type": "boolean"},
@@ -37,6 +44,10 @@
     "reasoning": {"type": "string", "minLength": 1},
     "limitations": {"type": "array", "items": {"type": "string"}},
     "date": {"type": "string", "format": "date"},
+    "recorded_at": {"type": "string", "format": "date-time", "description": "Authoritative chronological instant for supersession ordering."},
+    "sequence": {"type": "integer", "minimum": 1, "description": "Optional same-instant ordering key; not a substitute for recorded_at."},
+    "resolves_blocking_review_id": {"type": ["string", "null"], "pattern": "^IRV-[A-Z0-9-]+$", "description": "When restoring authorization after changes_required/not_resolved, must reference the specific blocking review being resolved."},
+    "objection_dispositions": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Documented disposition of outstanding objections from the referenced blocking review. Required when resolves_blocking_review_id is set."},
     "approval_record": {"type": "string", "minLength": 1},
     "outcome": {"enum": ["approved", "approved_with_limitations", "changes_required", "not_resolved", "recused"]}
   }
