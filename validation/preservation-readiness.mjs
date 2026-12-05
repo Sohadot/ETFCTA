@@ -3,11 +3,12 @@
  *
  * Required population is derived from the registry (admitted evidence +
  * governing preservation status), never from manifest recovery_status labels.
- * Manifest statuses cannot shrink that population.
  *
- * Filesystem device identity is supporting technical evidence for the
- * filesystem_device_id method only — not conclusive proof of operational
- * independence.
+ * Operational independence is NEVER established by filesystem device identity
+ * or declared failure-domain labels alone. No positive operational-independence
+ * attestation method is approved in-repo; until a separately governed method
+ * and evidence exist, operationalIndependenceProven remains false and
+ * archival_readiness remains not_ready.
  */
 
 const DIGEST = /^[a-f0-9]{64}$/;
@@ -32,10 +33,9 @@ export function authoritativeExpectedDigest(source) {
 }
 
 /**
- * Evaluate whether one obligated source satisfies independent recovery.
- * @param {object} source registry source
- * @param {object|null} entry manifest entry
- * @param {{ independent_copies_verified?: number }} row verification row
+ * Evaluate whether one obligated source satisfies independent recovery for
+ * archival readiness. Requires recoverable + passed restoration claims AND
+ * operationalIndependenceProven === true (which no in-repo method may assert).
  */
 export function obligatedSourceSatisfaction(source, entry, row = {}) {
   if (!entry) {
@@ -45,16 +45,20 @@ export function obligatedSourceSatisfaction(source, entry, row = {}) {
   if (!expected) {
     return { ok: false, reason: 'required source lacks authoritative expected digest' };
   }
-  // Manifest labels never discharge the obligation by themselves.
   const status = entry.recovery_status ?? 'unverified';
   if (status === 'digest_mismatch_unresolved') {
     return { ok: false, reason: 'unresolved historical digest blocks archival readiness' };
   }
-  if (['unverified', 'unavailable', 'not_applicable', 'partial'].includes(status)
-    && (row.independent_copies_verified ?? 0) < 2) {
+  if (status !== 'recoverable') {
     return {
       ok: false,
-      reason: `manifest recovery_status=${status} cannot remove or satisfy the preservation obligation`
+      reason: `recovery_status=${status} is not recoverable; manifest status cannot satisfy the preservation obligation`
+    };
+  }
+  if (entry.restoration_verification !== 'passed') {
+    return {
+      ok: false,
+      reason: `restoration_verification=${entry.restoration_verification ?? 'missing'} is not passed`
     };
   }
   if (entry.sha256 && entry.sha256 !== expected) {
@@ -63,13 +67,17 @@ export function obligatedSourceSatisfaction(source, entry, row = {}) {
   if ((row.independent_copies_verified ?? 0) < 2) {
     return { ok: false, reason: 'independent recoverable copies not verified' };
   }
+  if (row.operationalIndependenceProven !== true) {
+    return {
+      ok: false,
+      reason: 'operationalIndependenceProven is required; device identity and failure-domain labels alone never establish operational independence'
+    };
+  }
   return { ok: true };
 }
 
 /**
  * Aggregate archival readiness from distinct outcome components.
- * Device-identity results must already be reflected in per-source
- * independent_copies_verified (supporting evidence only).
  */
 export function evaluateArchivalReadiness({
   obligatedSources,
@@ -97,19 +105,29 @@ export function evaluateArchivalReadiness({
 }
 
 /**
- * Count independently verified copies from restored identities.
- * Distinct device IDs support filesystem_device_id evidence; they do not
- * alone prove operational failure-domain independence.
+ * Evaluate restored copy identities.
+ *
+ * Distinct device IDs and distinct failure-domain labels are supporting
+ * technical observations only. They MUST NOT set operationalIndependenceProven.
+ * No approved positive operational-independence attestation method exists yet.
  */
-export function countIndependentlyVerifiedCopies(verifiedIdentities) {
+export function countIndependentlyVerifiedCopies(verifiedIdentities, options = {}) {
   const withEvidence = verifiedIdentities.filter((item) => item.independent && item.deviceKey);
   const deviceKeys = new Set(withEvidence.map((item) => item.deviceKey));
+  const sameHost = options.sameHost === true
+    || withEvidence.some((item) => item.sameHost === true)
+    || (options.hostIds && new Set(withEvidence.map((item) => item.hostId).filter(Boolean)).size === 1);
+
   if (withEvidence.length >= 2 && deviceKeys.size >= 2) {
+    // Same-host / tmpfs-style multi-device layouts remain not operationally independent.
     return {
       independent_copies_verified: withEvidence.length,
-      claim: 'two_copies_restored_with_supporting_device_evidence',
+      claim: sameHost
+        ? 'same_host_multi_device_supporting_evidence_only_not_operationally_independent'
+        : 'two_copies_restored_with_supporting_device_evidence_only',
       deviceEvidenceSupportsMethod: true,
-      operationalIndependenceProven: false
+      operationalIndependenceProven: false,
+      sameHostLayout: Boolean(sameHost)
     };
   }
   if (withEvidence.length >= 2 && deviceKeys.size < 2) {

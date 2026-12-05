@@ -10,7 +10,7 @@
  *
  * Required population comes from canonical registry obligations, never from
  * manifest recovery_status labels. Exit 0 with warnings is NEVER archival readiness.
- * Device identity is supporting technical evidence for filesystem_device_id only.
+ * Device identity / failure-domain labels never prove operationalIndependenceProven.
  */
 import { createHash } from 'node:crypto';
 import { readFile, realpath, stat, readdir } from 'node:fs/promises';
@@ -131,6 +131,7 @@ for (const source of registry.sources) {
     restoration_verification: entry?.restoration_verification ?? null,
     files_verified: 0,
     independent_copies_verified: 0,
+    operationalIndependenceProven: false,
     claim: 'independent_copy_restoration_not_demonstrated'
   };
 
@@ -236,8 +237,11 @@ for (const source of registry.sources) {
       }
     }
 
-    const independence = countIndependentlyVerifiedCopies(verifiedIdentities);
+    // A single archive root is a same-host layout; distinct device/tmpfs IDs
+    // inside it remain supporting evidence only.
+    const independence = countIndependentlyVerifiedCopies(verifiedIdentities, { sameHost: true });
     row.independent_copies_verified = independence.independent_copies_verified;
+    row.operationalIndependenceProven = independence.operationalIndependenceProven === true;
     row.claim = independence.claim;
     if (independence.error) errors.push(`${source.source_id}: ${independence.error}`);
     else if (domains.size >= 2 && independence.independent_copies_verified < 2) {
@@ -295,12 +299,12 @@ console.log(`file_verification=${fileVerification}`);
 console.log(`independent_copy_restoration=${independentCopyRestoration}`);
 console.log(`archival_readiness=${archivalReadiness}`);
 for (const row of report) {
-  console.log(`- ${row.source_id}: obligated=${row.obligated} registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} files_verified=${row.files_verified} independent_verified=${row.independent_copies_verified} claim=${row.claim}`);
+  console.log(`- ${row.source_id}: obligated=${row.obligated} registry=${row.registry_preservation} recovery=${row.recovery_status ?? 'n/a'} files_verified=${row.files_verified} independent_verified=${row.independent_copies_verified} operational_independence=${row.operationalIndependenceProven} claim=${row.claim}`);
 }
 for (const blocker of blockers) console.log(`BLOCK ${blocker}`);
 for (const warning of warnings) console.log(`WARN ${warning}`);
 for (const error of errors) console.log(`FAIL ${error}`);
-console.log('NOTE Exit 0 with warnings is not proof of archival readiness. Device identity is supporting evidence only.');
+console.log('NOTE Exit 0 with warnings is not proof of archival readiness. Device identity and failure-domain labels never prove operational independence.');
 
 if (errors.length) process.exit(1);
 if (archivalReadiness !== 'ready') {

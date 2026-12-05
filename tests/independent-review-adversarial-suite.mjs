@@ -61,7 +61,7 @@ neg('3. incorrect target type', withDecisionTriggers(['legal_or_regulatory_sensi
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
   const approval = baseReview(r);
   r.decisions.find((d) => d.decision_id === TARGET).result = 'not_trend_following';
-  assertError('4. stale revision after same-target mutation', r, appointedRegister([approval]), 'target_content_digest mismatch');
+  assertError('4. stale revision after same-target mutation', r, appointedRegister([approval]), 'requires valid independent approving review coverage');
 }
 
 {
@@ -213,14 +213,14 @@ neg('9. unappointed reviewer', withDecisionTriggers(['legal_or_regulatory_sensit
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
   const approval = baseReview(r);
   r.evidence.find((e) => e.evidence_id === 'EVD-CTA-SF-001').evidence_summary = 'Mutated evidence summary after approval.';
-  assertError('evidence mutation invalidates prior approval digest', r, appointedRegister([approval]), 'target_content_digest mismatch');
+  assertError('evidence mutation invalidates prior approval digest', r, appointedRegister([approval]), 'requires valid independent approving review coverage');
 }
 
 {
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
   const approval = baseReview(r);
   r.decisions.find((d) => d.decision_id === TARGET).rule_version = '9.9.9';
-  assertError('rule version mutation invalidates prior approval digest', r, appointedRegister([approval]), 'target_content_digest mismatch');
+  assertError('rule version mutation invalidates prior approval digest', r, appointedRegister([approval]), 'requires valid independent approving review coverage');
 }
 
 // Positive cases
@@ -339,7 +339,7 @@ for (const [label, mutate] of [
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
   const approval = baseReview(r);
   mutate(r);
-  assertError(label, r, appointedRegister([approval]), 'target_content_digest mismatch');
+  assertError(label, r, appointedRegister([approval]), 'requires valid independent approving review coverage');
 }
 // Restore rule description after mutation tests
 {
@@ -431,7 +431,7 @@ for (const [label, mutate] of [
     'later mandatory approval without explicit blocking-review reference cannot authorize',
     r,
     appointedRegister([blocking, silent]),
-    'remains unresolved'
+    'requires valid independent approving review coverage'
   );
 }
 
@@ -513,6 +513,223 @@ for (const [label, mutate] of [
     'historical superseded approval retained while a later explicit resolution authorizes',
     r,
     appointedRegister([stale, blocking, restored])
+  );
+}
+
+// V1.2.2 — C-2 historical review lifecycle (S2, S3, L1)
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const historical = baseReview(r, {
+    review_id: 'IRV-S2-HIST',
+    recorded_at: '2026-07-26T15:00:00.000Z'
+  });
+  r.decisions.find((d) => d.decision_id === TARGET).reasoning_summary = 'Revised after further disclosure review.';
+  assertError(
+    'S2 stale approval alone cannot authorize revised content',
+    r,
+    appointedRegister([historical]),
+    'requires valid independent approving review coverage'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const historical = baseReview(r, {
+    review_id: 'IRV-S3-HIST',
+    recorded_at: '2026-07-26T15:00:00.000Z'
+  });
+  r.decisions.find((d) => d.decision_id === TARGET).reasoning_summary = 'Revised subject content for S3.';
+  const current = baseReview(r, {
+    review_id: 'IRV-S3-CURRENT',
+    recorded_at: '2026-07-28T12:00:00.000Z',
+    target_content_digest: digestFor(r, 'decision', TARGET)
+  });
+  pos(
+    'S3 retained historical approval plus valid current approval can authorize',
+    r,
+    appointedRegister([historical, current])
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const historical = baseReview(r, {
+    review_id: 'IRV-L1-HIST',
+    recorded_at: '2026-07-26T15:00:00.000Z'
+  });
+  const evidence = r.evidence.find((e) => e.evidence_id === 'EVD-CTA-SF-001');
+  const source = r.sources.find((s) => s.source_id === evidence.source_id);
+  source.locator = { ...(source.locator ?? {}), url: 'https://example.invalid/l1-revised-locator' };
+  const current = baseReview(r, {
+    review_id: 'IRV-L1-CURRENT',
+    recorded_at: '2026-07-29T09:00:00.000Z',
+    target_content_digest: digestFor(r, 'decision', TARGET)
+  });
+  pos(
+    'L1 source-metadata revision plus valid new approval can authorize without deleting history',
+    r,
+    appointedRegister([historical, current])
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  assertError(
+    'missing digest remains fatal for authorizing reviews',
+    r,
+    appointedRegister([baseReview(r, { target_content_digest: '' })]),
+    'requires target_content_digest'
+  );
+}
+
+// V1.2.2 — C-3 concurrent blocking reviews (V2, V3, M1, I2)
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-V2-BLOCK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-V2-BLOCK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveA = baseReview(r, {
+    review_id: 'IRV-V2-RES-A',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    resolves_blocking_review_id: 'IRV-V2-BLOCK-A',
+    objection_dispositions: ['Resolved legal-sensitivity objections from BLOCK-A.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  const resolveB = baseReview(r, {
+    review_id: 'IRV-V2-RES-B',
+    recorded_at: '2026-07-28T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-V2-BLOCK-B',
+    objection_dispositions: ['Resolved issuer-objection items from BLOCK-B; prior BLOCK-A resolution retained.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  pos(
+    'V2 concurrent blocks resolved in order A then B can authorize',
+    r,
+    appointedRegister([blockA, blockB, resolveA, resolveB])
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-V3-BLOCK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-V3-BLOCK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveB = baseReview(r, {
+    review_id: 'IRV-V3-RES-B',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['issuer_objection'],
+    resolves_blocking_review_id: 'IRV-V3-BLOCK-B',
+    objection_dispositions: ['Resolved issuer-objection items from BLOCK-B first.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  const resolveA = baseReview(r, {
+    review_id: 'IRV-V3-RES-A',
+    recorded_at: '2026-07-28T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-V3-BLOCK-A',
+    objection_dispositions: ['Resolved legal-sensitivity objections from BLOCK-A; prior BLOCK-B resolution retained.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  pos(
+    'V3 concurrent blocks resolved in order B then A can authorize',
+    r,
+    appointedRegister([blockA, blockB, resolveB, resolveA])
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-M1-BLOCK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-M1-BLOCK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const resolveOnlyA = baseReview(r, {
+    review_id: 'IRV-M1-RES-A',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity', 'issuer_objection'],
+    resolves_blocking_review_id: 'IRV-M1-BLOCK-A',
+    objection_dispositions: ['Resolved only BLOCK-A; BLOCK-B remains outstanding.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  // Intermediate resolution of A alone must not fatal-fail the record, but
+  // authorization must still fail while B is unresolved.
+  assertError(
+    'M1 unresolved concurrent block continues to prevent authorization',
+    r,
+    appointedRegister([blockA, blockB, resolveOnlyA]),
+    'requires valid independent approving review coverage'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity', 'issuer_objection']);
+  const blockA = baseReview(r, {
+    review_id: 'IRV-I2-BLOCK-A',
+    recorded_at: '2026-07-27T10:00:00.000Z',
+    triggers: ['legal_or_regulatory_sensitivity'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const blockB = baseReview(r, {
+    review_id: 'IRV-I2-BLOCK-B',
+    recorded_at: '2026-07-27T11:00:00.000Z',
+    triggers: ['issuer_objection'],
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const badResolve = baseReview(r, {
+    review_id: 'IRV-I2-BAD',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    triggers: ['issuer_objection'],
+    resolves_blocking_review_id: 'IRV-I2-BLOCK-A',
+    objection_dispositions: ['Insufficiently scoped attempt to clear BLOCK-A.'],
+    outcome: 'approved',
+    agreement: 'agree'
+  });
+  assertError(
+    'I2 insufficiently scoped resolution of a concurrent block is rejected',
+    r,
+    appointedRegister([blockA, blockB, badResolve]),
+    'narrower than blocking review'
   );
 }
 

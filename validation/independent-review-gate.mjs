@@ -176,14 +176,26 @@ export function evaluateIndependentReview({
     return { ok: true };
   };
 
+  const digestFormatOk = (review) => /^[a-f0-9]{64}$/.test(review.target_content_digest ?? '');
+
+  /**
+   * Digest binding for authorization. Missing/malformed digests are fatal.
+   * Well-formed but stale digests are non-authorizing for the current subject
+   * without permanently invalidating the historical record (C-2).
+   */
   const digestMatches = (review, target) => {
-    if (!target.ok) return { ok: false, reason: 'cannot bind digest for a missing target' };
-    if (!/^[a-f0-9]{64}$/.test(review.target_content_digest ?? '')) {
-      return { ok: false, reason: 'authorizing review requires target_content_digest (RSD-001)' };
+    if (!target.ok) return { ok: false, reason: 'cannot bind digest for a missing target', fatal: true };
+    if (!digestFormatOk(review)) {
+      return { ok: false, reason: 'authorizing review requires target_content_digest (RSD-001)', fatal: true };
     }
     const expected = computeReviewSubjectDigest(target.kind, target.record, registry, { rules });
     if (review.target_content_digest !== expected) {
-      return { ok: false, reason: `target_content_digest mismatch (stale or substituted subject); expected ${expected}` };
+      return {
+        ok: false,
+        fatal: false,
+        stale: true,
+        reason: `target_content_digest mismatch (stale or substituted subject); expected ${expected}`
+      };
     }
     return { ok: true, expected };
   };
@@ -271,29 +283,42 @@ export function evaluateIndependentReview({
     return { ok: true };
   };
 
-  /** Outstanding blocks through this review must each be explicitly resolved. */
+  /**
+   * Validate this review's claimed resolution against the specific block it
+   * references. Does not require the review to resolve every concurrent block (C-3).
+   */
+  const claimedResolutionValid = (review, kind, id) => {
+    const related = relatedReviews(kind, id);
+    const index = related.findIndex((item) => item.review_id === review.review_id);
+    if (index < 0) return { ok: false, reason: 'review not found on target timeline' };
+    if (!nonEmpty(review.resolves_blocking_review_id)) return { ok: true };
+    const targetBlock = related.find((item) => item.review_id === review.resolves_blocking_review_id);
+    if (!targetBlock || !blockingOutcomes.has(targetBlock.outcome)) {
+      return {
+        ok: false,
+        reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} does not identify a blocking review on this target`
+      };
+    }
+    const blockIdx = related.findIndex((item) => item.review_id === targetBlock.review_id);
+    if (blockIdx < 0 || blockIdx >= index) {
+      return {
+        ok: false,
+        reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} must precede the resolving approval`
+      };
+    }
+    return resolutionIntegrity(review, targetBlock);
+  };
+
+  /**
+   * Authorization-stage check: every prior applicable blocking review must be
+   * explicitly resolved by some mandatory approval at or before this review.
+   */
   const outstandingBlocksResolved = (review, kind, id) => {
     const related = relatedReviews(kind, id);
     const index = related.findIndex((item) => item.review_id === review.review_id);
     if (index < 0) return { ok: false, reason: 'review not found on target timeline' };
-    if (nonEmpty(review.resolves_blocking_review_id)) {
-      const targetBlock = related.find((item) => item.review_id === review.resolves_blocking_review_id);
-      if (!targetBlock || !blockingOutcomes.has(targetBlock.outcome)) {
-        return {
-          ok: false,
-          reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} does not identify a blocking review on this target`
-        };
-      }
-      const blockIdx = related.findIndex((item) => item.review_id === targetBlock.review_id);
-      if (blockIdx < 0 || blockIdx >= index) {
-        return {
-          ok: false,
-          reason: `resolves_blocking_review_id ${review.resolves_blocking_review_id} must precede the resolving approval`
-        };
-      }
-      const check = resolutionIntegrity(review, targetBlock);
-      if (!check.ok) return check;
-    }
+    const claimed = claimedResolutionValid(review, kind, id);
+    if (!claimed.ok) return claimed;
     for (let blockIdx = 0; blockIdx < index; blockIdx += 1) {
       const block = related[blockIdx];
       if (!blockingOutcomes.has(block.outcome)) continue;
@@ -380,14 +405,17 @@ export function evaluateIndependentReview({
         const eligibility = reviewerEligible(review);
         push(eligibility.ok, `${label}: ${eligibility.reason}.`);
         const digestCheck = digestMatches(review, target);
-        push(digestCheck.ok, `${label}: ${digestCheck.reason}.`);
-        // Historical superseded approvals remain auditable. Resolution checks
-        // apply to current authorizing records; stale approvals are excluded
-        // from validApproval via approvalNotSuperseded without permanently
-        // blocking a later legitimate resolving review.
+        if (!digestCheck.ok && digestCheck.fatal) {
+          push(false, `${label}: ${digestCheck.reason}.`);
+        }
+        // Well-formed stale digests: retain the historical record; do not push a
+        // fatal gate failure. Authorization still requires digestMatches via
+        // validApproval (C-2).
         if ((review.review_purpose ?? 'mandatory') !== 'voluntary_assurance') {
-          const resolutionCheck = outstandingBlocksResolved(review, target.kind, review.target_id);
-          if (!resolutionCheck.ok) push(false, `${label}: ${resolutionCheck.reason}.`);
+          // Per-review: validate only the claimed resolution target (C-3).
+          // Complete concurrent-block coverage is enforced at authorization.
+          const claimed = claimedResolutionValid(review, target.kind, review.target_id);
+          if (!claimed.ok) push(false, `${label}: ${claimed.reason}.`);
         }
       }
     }

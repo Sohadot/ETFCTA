@@ -42,3 +42,5 @@ Every authorizing review MUST carry `target_content_digest` equal to the recompu
 ## Invalidation conditions
 
 An authorizing review is invalid when digests unequal after substantive mutation of bound fields; when superseded by a later unresolved blocking review on the same target; or when other IRS-001 gate failures apply. A later approval does not revive a superseded earlier approval; coverage must come from a new valid mandatory authorization.
+
+Historical well-formed digests that no longer match the current subject remain auditable records and must not fatal-fail the gate by themselves; they simply cannot authorize the current revision. Missing or malformed digests remain fatal. Concurrent blocking reviews are resolved per explicit `resolves_blocking_review_id`; complete resolution of outstanding applicable blocks is required at authorization, not from each intermediate resolution.

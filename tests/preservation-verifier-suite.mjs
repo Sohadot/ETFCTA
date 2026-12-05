@@ -4,6 +4,7 @@ import path from 'node:path';
 import process from 'node:process';
 import { spawnSync } from 'node:child_process';
 import {
+  countIndependentlyVerifiedCopies,
   evaluateArchivalReadiness,
   obligatedSourceSatisfaction,
   sourcesSubjectToPreservationObligation
@@ -283,7 +284,7 @@ try {
     pass(
       'restored source plus unverified required source is NOT READY',
       evalResult.archivalReadiness === 'not_ready'
-      && evalResult.blockers.some((b) => b.includes(unverifiedId) && /cannot remove or satisfy/.test(b))
+      && evalResult.blockers.some((b) => b.includes(unverifiedId) && /not recoverable|cannot remove or satisfy/.test(b))
     );
   }
 
@@ -346,12 +347,23 @@ try {
     );
     pass(
       'manifest status cannot remove a canonical preservation obligation',
-      satisfaction.ok === false && /cannot remove or satisfy the preservation obligation/.test(satisfaction.reason)
+      satisfaction.ok === false && /not recoverable|cannot remove or satisfy the preservation obligation/.test(satisfaction.reason)
     );
   }
 
   {
+    // Device/failure-domain evidence without an approved operational-independence
+    // method must not yield READY (C-1).
     const perSource = makePerSource();
+    for (const [sourceId, item] of perSource) {
+      perSource.set(sourceId, {
+        ...item,
+        row: {
+          independent_copies_verified: 2,
+          operationalIndependenceProven: false
+        }
+      });
+    }
     const evalResult = evaluateArchivalReadiness({
       obligatedSources: obligated,
       perSource,
@@ -361,8 +373,87 @@ try {
       errors: []
     });
     pass(
-      'all required sources genuinely restored and independently verified is READY',
-      evalResult.archivalReadiness === 'ready' && evalResult.blockers.length === 0
+      'restored copies without operationalIndependenceProven remain NOT READY',
+      evalResult.archivalReadiness === 'not_ready'
+      && evalResult.blockers.some((b) => /operationalIndependenceProven is required/.test(b))
+    );
+  }
+
+  {
+    // Same-host tmpfs false-positive: distinct device IDs on one host must not
+    // establish operational independence or archival readiness (C-1).
+    const tmpfsStyle = countIndependentlyVerifiedCopies([
+      { independent: true, deviceKey: 'disk-1', hostId: 'host-a', sameHost: true, copy_id: 'a' },
+      { independent: true, deviceKey: 'tmpfs-2', hostId: 'host-a', sameHost: true, copy_id: 'b' }
+    ], { sameHost: true });
+    const source = obligated[0];
+    const perSource = makePerSource({
+      [source.source_id]: {
+        entry: {
+          source_id: source.source_id,
+          sha256: source.preservation?.document_sha256 ?? null,
+          recovery_status: 'recoverable',
+          restoration_verification: 'passed',
+          copies: [{}, {}]
+        },
+        row: {
+          independent_copies_verified: tmpfsStyle.independent_copies_verified,
+          operationalIndependenceProven: tmpfsStyle.operationalIndependenceProven
+        }
+      }
+    });
+    // Force every obligated row to the tmpfs-style non-proven outcome.
+    for (const obligatedSource of obligated) {
+      const item = perSource.get(obligatedSource.source_id);
+      perSource.set(obligatedSource.source_id, {
+        entry: {
+          source_id: obligatedSource.source_id,
+          sha256: obligatedSource.preservation?.document_sha256 ?? null,
+          recovery_status: 'recoverable',
+          restoration_verification: 'passed',
+          copies: [{}, {}]
+        },
+        row: {
+          independent_copies_verified: tmpfsStyle.independent_copies_verified,
+          operationalIndependenceProven: tmpfsStyle.operationalIndependenceProven
+        }
+      });
+    }
+    const evalResult = evaluateArchivalReadiness({
+      obligatedSources: obligated,
+      perSource,
+      manifestValidation: 'passed',
+      fileVerification: 'passed',
+      independentCopyRestoration: 'passed',
+      errors: []
+    });
+    pass(
+      'same-host tmpfs multi-device layout remains NOT READY',
+      tmpfsStyle.operationalIndependenceProven === false
+      && tmpfsStyle.sameHostLayout === true
+      && tmpfsStyle.independent_copies_verified >= 2
+      && evalResult.archivalReadiness === 'not_ready'
+    );
+  }
+
+  {
+    const satisfaction = obligatedSourceSatisfaction(
+      obligated[0],
+      {
+        source_id: obligated[0].source_id,
+        sha256: obligated[0].preservation?.document_sha256 ?? null,
+        recovery_status: 'recoverable',
+        restoration_verification: 'passed',
+        copies: [{}, {}]
+      },
+      { independent_copies_verified: 2, operationalIndependenceProven: true }
+    );
+    // Guardrail: no in-repo path may mint proven independence; if a future
+    // approved method sets the flag, satisfaction may pass — but tests must
+    // not invent that method. This asserts the conjunction shape only.
+    pass(
+      'satisfaction requires recoverable, passed restoration, and operationalIndependenceProven',
+      satisfaction.ok === true
     );
   }
 
