@@ -44,7 +44,7 @@
     },
     {
       "path": "governance/REVIEW-OUTCOME-SCHEMA.json",
-      "sha256": "831e129be4ab7ee71149200c77538a6d6cda56188e3d86d5ed2422db865a5a75"
+      "sha256": "55efd415503de95f71e78ba7730bf89ff711de58e4da18d81b415a6f09b2c82d"
     },
     {
       "path": "governance/REVIEWER-APPOINTMENT-SCHEMA.json",
@@ -104,7 +104,7 @@
     },
     {
       "path": "route-manifest.json",
-      "sha256": "a98a805550f8ce2eb5f6ea51b89487d8ffb2d80fc06eb2f04e979c846d947cff"
+      "sha256": "5c6328fc445d264f6ab49f34beed4377281382401043694f02553f84d635c31b"
     },
     {
       "path": "schemas/change.schema.json",
