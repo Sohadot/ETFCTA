@@ -140,6 +140,7 @@ export function validateRegistry({ registry, schemas, rules, reviewWindows, voca
   // Independent-review gate (IRS-001). See validation/independent-review-gate.mjs.
   evaluateIndependentReview({
     registry,
+    rules,
     reviewRegister,
     reviewSchema,
     appointmentSchema,

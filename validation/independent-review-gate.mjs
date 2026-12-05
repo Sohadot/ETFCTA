@@ -16,10 +16,23 @@ const mandatoryTriggers = new Set([
 const syntheticMarker = /(?:^|[-_])(TEST|SYNTHETIC|PILOT|FIXTURE|MR-001)(?:[-_]|$)/i;
 const blockedReviewer = /^(?:chatgpt|cursor|dot|claude|gpt|copilot)(?:[-_\s].*)?$/i;
 
+/** Chronological order: recorded_at (required for authorizing reviews), never review_id lexical order. */
+const reviewInstant = (review) => {
+  if (nonEmpty(review.recorded_at)) return Date.parse(review.recorded_at);
+  if (nonEmpty(review.date)) return Date.parse(`${review.date}T00:00:00.000Z`);
+  return Number.NaN;
+};
+
 const compareReviewOrder = (a, b) => {
-  const dateCmp = String(a.date).localeCompare(String(b.date));
-  if (dateCmp !== 0) return dateCmp;
-  return String(a.review_id).localeCompare(String(b.review_id));
+  const aTime = reviewInstant(a);
+  const bTime = reviewInstant(b);
+  if (Number.isNaN(aTime) || Number.isNaN(bTime)) return String(a.review_id).localeCompare(String(b.review_id));
+  if (aTime !== bTime) return aTime - bTime;
+  // Same-instant tie-break uses explicit sequence when present; otherwise stable by insertion order proxy.
+  const aSeq = Number.isInteger(a.sequence) ? a.sequence : 0;
+  const bSeq = Number.isInteger(b.sequence) ? b.sequence : 0;
+  if (aSeq !== bSeq) return aSeq - bSeq;
+  return 0;
 };
 
 export function collectEntityTriggers(record, kind) {
@@ -30,7 +43,15 @@ export function collectEntityTriggers(record, kind) {
   return set;
 }
 
-export function evaluateIndependentReview({ registry, reviewRegister = { reviews: [] }, reviewSchema = null, appointmentSchema = null, productionAdmission = false, push }) {
+export function evaluateIndependentReview({
+  registry,
+  rules = null,
+  reviewRegister = { reviews: [] },
+  reviewSchema = null,
+  appointmentSchema = null,
+  productionAdmission = false,
+  push
+}) {
   const reviews = reviewRegister?.reviews ?? [];
   const appointments = reviewRegister?.appointments ?? [];
   const appointmentStatus = reviewRegister?.reviewer_appointment_status ?? 'not_appointed';
@@ -80,8 +101,6 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
           return { ok: false, reason: `reviewed evidence ${evidenceId} is not associated with decision ${target.record.decision_id}` };
         }
       } else {
-        // Stricter than shared-source membership: evidence must belong to an
-        // associated classification decision for the change under review.
         const associatedIds = new Set(associatedDecisionsFor('change', target.record.event_id).flatMap((d) => d.evidence_ids ?? []));
         if (!associatedIds.has(evidenceId)) {
           return { ok: false, reason: `reviewed evidence ${evidenceId} is not on an associated decision for change ${target.record.event_id}` };
@@ -115,10 +134,10 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
     if (blockedReviewer.test(String(review.reviewer_identity ?? '').trim())) {
       return { ok: false, reason: 'development assistants cannot be independent external reviewers of work they helped develop' };
     }
-    if (review.record_class === 'synthetic' || review.record_class === 'pilot' || review.record_class === 'fixture') {
-      return { ok: false, reason: 'synthetic, pilot, or fixture review records cannot authorize publication' };
+    if (review.record_class !== 'production') {
+      return { ok: false, reason: 'authorizing reviews require explicit record_class=production' };
     }
-    if (productionAdmission && (syntheticMarker.test(review.review_id ?? '') || review.record_class === 'synthetic')) {
+    if (productionAdmission && syntheticMarker.test(review.review_id ?? '')) {
       return { ok: false, reason: 'synthetic, pilot, or fixture review records cannot authorize production publication' };
     }
     const appointment = appointmentForReview(review);
@@ -162,13 +181,18 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
     if (!/^[a-f0-9]{64}$/.test(review.target_content_digest ?? '')) {
       return { ok: false, reason: 'authorizing review requires target_content_digest (RSD-001)' };
     }
-    const expected = computeReviewSubjectDigest(target.kind, target.record, registry);
+    const expected = computeReviewSubjectDigest(target.kind, target.record, registry, { rules });
     if (review.target_content_digest !== expected) {
       return { ok: false, reason: `target_content_digest mismatch (stale or substituted subject); expected ${expected}` };
     }
     return { ok: true, expected };
   };
 
+  /**
+   * An earlier authorizing review stays superseded once a later blocking review
+   * exists. A subsequent approving outcome does not revive the earlier record;
+   * mandatory coverage must come from a new valid mandatory authorization.
+   */
   const approvalNotSuperseded = (review, kind, id) => {
     const related = reviews
       .filter((item) => item.target_kind === kind && item.target_id === id)
@@ -178,14 +202,37 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
     for (let i = index + 1; i < related.length; i += 1) {
       const later = related[i];
       if (blockingOutcomes.has(later.outcome)) {
-        const restored = related.slice(i + 1).some((candidate) => publishing.has(candidate.outcome) && candidate.agreement !== 'disagree');
-        if (!restored) {
-          return { ok: false, reason: `superseded by later ${later.outcome} review ${later.review_id}` };
-        }
+        return { ok: false, reason: `superseded by later ${later.outcome} review ${later.review_id}; a later approval does not revive this authorization` };
       }
     }
     return { ok: true };
   };
+
+  /** A post-block mandatory approval must itself be a complete valid authorization (not voluntary). */
+  const isResolvingMandatoryApproval = (review, kind, id, entityTriggers) => {
+    if ((review.review_purpose ?? 'mandatory') === 'voluntary_assurance') return false;
+    if (!publishing.has(review.outcome)) return false;
+    if (!nonEmpty(review.recorded_at)) return false;
+    if (review.record_class !== 'production') return false;
+    if (review.conflict_present !== false || !nonEmpty(review.conflict_disclosure)) return false;
+    if (!nonEmpty(review.scope_reviewed) || !nonEmpty(review.reasoning)) return false;
+    if (!outcomeIntegrity(review).ok) return false;
+    const target = resolveTarget(review);
+    if (!target.ok) return false;
+    if (disqualifiedActors(kind, id).has(review.reviewer_identity)) return false;
+    if (!evidenceSupportsTarget(review, target).ok) return false;
+    if (!reviewerEligible(review).ok) return false;
+    if (!triggersValidForPurpose(review, entityTriggers).ok) return false;
+    if (!digestMatches(review, target).ok) return false;
+    if (!approvalNotSuperseded(review, kind, id).ok) return false;
+    return true;
+  };
+
+  // Duplicate identity enforcement
+  const reviewIds = reviews.map((r) => r.review_id).filter(Boolean);
+  if (new Set(reviewIds).size !== reviewIds.length) push(false, 'duplicate review_id values are prohibited');
+  const appointmentIds = appointments.map((a) => a.appointment_id).filter(Boolean);
+  if (new Set(appointmentIds).size !== appointmentIds.length) push(false, 'duplicate appointment_id values are prohibited');
 
   if (appointmentSchema) {
     appointments.forEach((appointment, index) => {
@@ -196,6 +243,12 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
   for (const review of reviews) {
     const label = review.review_id ?? '(missing id)';
     if (reviewSchema) validateSchema(review, reviewSchema, `review ${label}`).forEach((error) => push(false, error));
+    if (publishing.has(review.outcome) && !nonEmpty(review.recorded_at)) {
+      push(false, `${label}: authorizing reviews require recorded_at for chronological supersession`);
+    }
+    if (publishing.has(review.outcome) && review.record_class !== 'production') {
+      push(false, `${label}: authorizing reviews require explicit record_class=production`);
+    }
     const target = resolveTarget(review);
     push(target.ok, `${label}: review target ${review.target_kind}:${review.target_id} does not exist or does not match target_kind.`);
     if (review.conflict_present === true && !nonEmpty(review.conflict_disclosure)) push(false, `${label}: a declared conflict requires a disclosure.`);
@@ -212,10 +265,6 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
       }
       const entityTriggers = collectEntityTriggers(target.record, target.kind);
       const purpose = review.review_purpose ?? 'mandatory';
-      if (purpose === 'voluntary_assurance' && entityTriggers.size > 0 && publishing.has(review.outcome)) {
-        // Voluntary reviews may exist alongside mandatory obligations but never
-        // replace them; structural validity is still checked below.
-      }
       if (publishing.has(review.outcome) || purpose === 'voluntary_assurance') {
         const triggerCheck = triggersValidForPurpose(review, entityTriggers);
         push(triggerCheck.ok, `${label}: ${triggerCheck.reason}.`);
@@ -227,29 +276,13 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
         push(eligibility.ok, `${label}: ${eligibility.reason}.`);
         const digestCheck = digestMatches(review, target);
         push(digestCheck.ok, `${label}: ${digestCheck.reason}.`);
-        const supersession = approvalNotSuperseded(review, target.kind, review.target_id);
-        push(supersession.ok, `${label}: ${supersession.reason}.`);
+        // Superseded historical approvals remain auditable records; they are
+        // excluded from validApproval rather than failing the whole gate.
       }
     }
   }
 
-  const validApproval = (review, kind, id, entityTriggers) => {
-    if (!(review.target_id === id && review.target_kind === kind)) return false;
-    if ((review.review_purpose ?? 'mandatory') === 'voluntary_assurance') return false;
-    if (!publishing.has(review.outcome)) return false;
-    if (review.conflict_present !== false || !nonEmpty(review.conflict_disclosure)) return false;
-    if (!nonEmpty(review.scope_reviewed) || !nonEmpty(review.reasoning)) return false;
-    if (!outcomeIntegrity(review).ok) return false;
-    const target = resolveTarget(review);
-    if (!target.ok) return false;
-    if (disqualifiedActors(kind, id).has(review.reviewer_identity)) return false;
-    if (!evidenceSupportsTarget(review, target).ok) return false;
-    if (!reviewerEligible(review).ok) return false;
-    if (!triggersValidForPurpose(review, entityTriggers).ok) return false;
-    if (!digestMatches(review, target).ok) return false;
-    if (!approvalNotSuperseded(review, kind, id).ok) return false;
-    return true;
-  };
+  const validApproval = (review, kind, id, entityTriggers) => isResolvingMandatoryApproval(review, kind, id, entityTriggers);
 
   const triggered = [];
   for (const decision of registry.decisions) {
@@ -265,6 +298,16 @@ export function evaluateIndependentReview({ registry, reviewRegister = { reviews
     const approvals = reviews.filter((review) => validApproval(review, entity.kind, entity.id, entity.triggers));
     const covered = new Set(approvals.flatMap((review) => review.triggers ?? []));
     const missing = [...entity.triggers].filter((trigger) => !covered.has(trigger));
+    // Detect voluntary attempts to satisfy mandatory coverage after a block
+    const voluntaryAttempts = reviews.filter((review) =>
+      review.target_kind === entity.kind
+      && review.target_id === entity.id
+      && (review.review_purpose ?? 'mandatory') === 'voluntary_assurance'
+      && publishing.has(review.outcome)
+    );
+    if (voluntaryAttempts.length && missing.length) {
+      push(false, `${entity.id}: voluntary_assurance cannot reactivate or satisfy mandatory review authorization.`);
+    }
     push(
       approvals.length >= 1 && missing.length === 0,
       `${entity.id}: a review-triggering state (${[...entity.triggers].join(', ')}) requires valid independent approving review coverage; missing triggers: ${missing.join(', ') || '(no valid approving review)'}.`

@@ -49,17 +49,23 @@ export const appointedRegister = (reviews, appointments = [appointment()], statu
   reviews
 });
 
-export function digestFor(registry, kind, id) {
+let cachedRules = null;
+export async function ensureRules() {
+  if (!cachedRules) cachedRules = await load('protocol/rules.json');
+  return cachedRules;
+}
+
+export function digestFor(registry, kind, id, rules = cachedRules) {
   const record = kind === 'decision'
     ? registry.decisions.find((item) => item.decision_id === id)
     : registry.changes.find((item) => item.event_id === id);
-  return computeReviewSubjectDigest(kind, record, registry);
+  return computeReviewSubjectDigest(kind, record, registry, { rules });
 }
 
-export function baseReview(registry, over = {}) {
+export function baseReview(registry, over = {}, rules = cachedRules) {
   const targetKind = over.target_kind ?? 'decision';
   const targetId = over.target_id ?? TARGET;
-  const digest = over.target_content_digest ?? digestFor(registry, targetKind, targetId);
+  const digest = over.target_content_digest ?? digestFor(registry, targetKind, targetId, rules);
   return {
     review_id: 'IRV-GATE-001',
     review_purpose: 'mandatory',
@@ -78,6 +84,8 @@ export function baseReview(registry, over = {}) {
     reasoning: 'The primary disclosure supports the trend-following result under ECS-SF-R01.',
     limitations: [],
     date: '2026-07-26',
+    recorded_at: '2026-07-26T15:00:00.000Z',
+    sequence: 1,
     approval_record: `signed:${REVIEWER}:2026-07-26`,
     outcome: 'approved',
     ...over,

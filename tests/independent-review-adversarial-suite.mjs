@@ -8,11 +8,13 @@ import {
   baseReview,
   clone,
   digestFor,
+  ensureRules,
   loadReviewContext,
   runIndependentReview
 } from './independent-review-helpers.mjs';
 
 const ctx = await loadReviewContext();
+await ensureRules();
 const registry = ctx.registry;
 
 const withDecisionTriggers = (triggers) => {
@@ -139,15 +141,17 @@ neg('9. unappointed reviewer', withDecisionTriggers(['legal_or_regulatory_sensit
 
 {
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
-  const approval = baseReview(r);
+  const approval = baseReview(r, { recorded_at: '2026-07-26T15:00:00.000Z', sequence: 1 });
   const blocking = baseReview(r, {
     review_id: 'IRV-GATE-002',
     date: '2026-07-27',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    sequence: 1,
     outcome: 'changes_required',
     agreement: 'disagree',
     approval_record: `signed:${REVIEWER}:2026-07-27`
   });
-  assertError('15. older approval reused after later changes_required', r, appointedRegister([approval, blocking]), 'superseded by later changes_required');
+  assertError('15. older approval reused after later changes_required', r, appointedRegister([approval, blocking]), 'requires valid independent approving review coverage');
 }
 
 {
@@ -156,7 +160,7 @@ neg('9. unappointed reviewer', withDecisionTriggers(['legal_or_regulatory_sensit
     '16. synthetic record_class cannot authorize',
     r,
     appointedRegister([baseReview(r, { record_class: 'synthetic', review_id: 'IRV-GATE-SYN-001' })]),
-    'synthetic, pilot, or fixture review records cannot authorize'
+    'record_class=production'
   );
 }
 
@@ -283,16 +287,20 @@ pos('decisions that do not trigger mandatory review', clone(registry), appointed
 }
 {
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
-  const approval = baseReview(r, { date: '2026-07-26' });
+  const approval = baseReview(r, { recorded_at: '2026-07-26T15:00:00.000Z', sequence: 1 });
   const blocking = baseReview(r, {
     review_id: 'IRV-GATE-002',
     date: '2026-07-27',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    sequence: 1,
     outcome: 'changes_required',
     agreement: 'disagree'
   });
   const restored = baseReview(r, {
     review_id: 'IRV-GATE-003',
     date: '2026-07-28',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    sequence: 1,
     outcome: 'approved',
     agreement: 'agree',
     target_content_digest: digestFor(r, 'decision', TARGET)
@@ -301,12 +309,102 @@ pos('decisions that do not trigger mandatory review', clone(registry), appointed
 }
 {
   const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
-  // Voluntary review must not clear mandatory obligation by itself.
   assertError(
     'voluntary assurance cannot satisfy mandatory trigger coverage',
     r,
     appointedRegister([baseReview(r, { review_purpose: 'voluntary_assurance', triggers: [] })]),
     'requires valid independent approving review coverage'
+  );
+}
+
+// RSD-001-v2 bound-field mutations
+for (const [label, mutate] of [
+  ['reasoning_summary mutation invalidates prior approval digest', (r) => { r.decisions.find((d) => d.decision_id === TARGET).reasoning_summary = 'Mutated reasoning.'; }],
+  ['limitations mutation invalidates prior approval digest', (r) => { r.decisions.find((d) => d.decision_id === TARGET).limitations = ['new limitation']; }],
+  ['confidence mutation invalidates prior approval digest', (r) => { r.decisions.find((d) => d.decision_id === TARGET).confidence = 'low'; }],
+  ['source locator mutation invalidates prior approval digest', (r) => {
+    const sourceId = r.evidence.find((e) => e.evidence_id === 'EVD-CTA-SF-001').source_id;
+    r.sources.find((s) => s.source_id === sourceId).locator = { ...(r.sources.find((s) => s.source_id === sourceId).locator ?? {}), url: 'https://example.invalid/mutated' };
+  }],
+  ['rule description mutation invalidates prior approval digest', (r) => {
+    // Mutate the in-memory rules object used by the digest via ctx.rules
+    const rule = ctx.rules.rules.find((item) => item.rule_id === 'ECS-SF-R01');
+    rule.description = 'Mutated rule description for digest binding.';
+  }]
+]) {
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const approval = baseReview(r);
+  mutate(r);
+  assertError(label, r, appointedRegister([approval]), 'target_content_digest mismatch');
+}
+// Restore rule description after mutation tests
+{
+  const rule = ctx.rules.rules.find((item) => item.rule_id === 'ECS-SF-R01');
+  rule.description = 'Classifies an explicitly disclosed trend-following strategy.';
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const early = baseReview(r, { review_id: 'IRV-Z-LATE-ID', recorded_at: '2026-07-26T10:00:00.000Z', sequence: 1 });
+  const block = baseReview(r, {
+    review_id: 'IRV-A-EARLY-ID',
+    recorded_at: '2026-07-26T11:00:00.000Z',
+    sequence: 1,
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  // Lexical review_id would put IRV-A before IRV-Z; chronology must use recorded_at.
+  assertError(
+    'chronological supersession uses recorded_at not lexical review_id',
+    r,
+    appointedRegister([early, block]),
+    'requires valid independent approving review coverage'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  const approval = baseReview(r, { recorded_at: '2026-07-26T15:00:00.000Z' });
+  const blocking = baseReview(r, {
+    review_id: 'IRV-GATE-002',
+    recorded_at: '2026-07-27T12:00:00.000Z',
+    outcome: 'changes_required',
+    agreement: 'disagree'
+  });
+  const voluntary = baseReview(r, {
+    review_id: 'IRV-VOL-002',
+    recorded_at: '2026-07-28T09:00:00.000Z',
+    review_purpose: 'voluntary_assurance',
+    triggers: []
+  });
+  assertError(
+    'voluntary assurance cannot reactivate mandatory authorization after block',
+    r,
+    appointedRegister([approval, blocking, voluntary]),
+    'voluntary_assurance cannot reactivate or satisfy mandatory review authorization'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  assertError(
+    'duplicate review_id values are rejected',
+    r,
+    appointedRegister([baseReview(r), baseReview(r, { review_id: 'IRV-GATE-001', sequence: 2, recorded_at: '2026-07-26T16:00:00.000Z' })]),
+    'duplicate review_id'
+  );
+}
+
+{
+  const r = withDecisionTriggers(['legal_or_regulatory_sensitivity']);
+  assertError(
+    'duplicate appointment_id values are rejected',
+    r,
+    appointedRegister(
+      [baseReview(r)],
+      [appointment(), appointment({ appointment_id: 'APR-TEST-001', reviewer_identity: OTHER_REVIEWER })]
+    ),
+    'duplicate appointment_id'
   );
 }
 

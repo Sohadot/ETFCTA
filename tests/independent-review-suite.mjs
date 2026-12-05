@@ -1,16 +1,16 @@
 import {
-  OTHER_REVIEWER,
-  REVIEWER,
   TARGET,
   appointment,
   appointedRegister,
   baseReview,
   clone,
+  ensureRules,
   loadReviewContext,
   runIndependentReview
 } from './independent-review-helpers.mjs';
 
 const ctx = await loadReviewContext();
+await ensureRules();
 const registry = ctx.registry;
 const withTrigger = () => {
   const r = clone(registry);

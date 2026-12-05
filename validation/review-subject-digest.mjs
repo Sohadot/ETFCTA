@@ -4,13 +4,12 @@ import { createHash } from 'node:crypto';
  * Review-subject digest (RSD-001).
  *
  * Canonical SHA-256 over the substantive content of a decision or change that
- * an independent review authorizes. The digest deliberately excludes the review
- * record itself to avoid circular dependency.
+ * an independent review authorizes. Excludes the review record itself.
  *
- * Algorithm version: RSD-001-v1
+ * Algorithm version: RSD-001-v2
  */
 
-export const REVIEW_SUBJECT_DIGEST_VERSION = 'RSD-001-v1';
+export const REVIEW_SUBJECT_DIGEST_VERSION = 'RSD-001-v2';
 
 const sortKeys = (value) => {
   if (Array.isArray(value)) return value.map(sortKeys);
@@ -25,13 +24,36 @@ export const canonicalJson = (value) => JSON.stringify(sortKeys(value));
 const sourceSubject = (source) => source ? ({
   source_id: source.source_id,
   source_type: source.source_type,
+  title: source.title ?? null,
+  authority: source.authority ?? null,
+  issuer: source.issuer ?? null,
   verification_status: source.verification_status,
   effective_date: source.effective_date ?? null,
+  retrieved_at: source.retrieved_at ?? null,
+  filing_form: source.filing_form ?? null,
   accession_number: source.accession_number ?? null,
+  locator: source.locator ?? null,
   document_sha256: source.document_sha256 ?? source.preservation?.document_sha256 ?? null,
   preservation_status: source.preservation?.status ?? null,
   preservation_sha256: source.preservation?.document_sha256 ?? null
 }) : null;
+
+const ruleSubject = (decision, rules) => {
+  const rule = (rules?.rules ?? []).find((item) => item.rule_id === decision.rule_id && item.version === decision.rule_version);
+  if (!rule) return { rule_id: decision.rule_id, rule_version: decision.rule_version, missing: true };
+  return {
+    rule_id: rule.rule_id,
+    version: rule.version,
+    status: rule.status,
+    dimension: rule.dimension,
+    description: rule.description,
+    required_evidence_types: [...(rule.required_evidence_types ?? [])].sort(),
+    minimum_sufficiency: rule.minimum_sufficiency ?? null,
+    result_vocabulary: [...(rule.result_vocabulary ?? [])].sort(),
+    conflict_behavior: rule.conflict_behavior ?? null,
+    review_window_id: rule.review_window_id ?? null
+  };
+};
 
 const evidenceSubject = (evidence, registry) => {
   const source = registry.sources.find((item) => item.source_id === evidence.source_id);
@@ -47,7 +69,7 @@ const evidenceSubject = (evidence, registry) => {
   };
 };
 
-const decisionSubject = (decision, registry) => ({
+const decisionSubject = (decision, registry, rules) => ({
   kind: 'decision',
   decision_id: decision.decision_id,
   fund_id: decision.fund_id,
@@ -55,6 +77,10 @@ const decisionSubject = (decision, registry) => ({
   result: decision.result,
   rule_id: decision.rule_id,
   rule_version: decision.rule_version,
+  rule: ruleSubject(decision, rules),
+  reasoning_summary: decision.reasoning_summary ?? null,
+  limitations: [...(decision.limitations ?? [])],
+  confidence: decision.confidence ?? null,
   sufficiency_result: decision.sufficiency_result,
   decision_status: decision.decision_status,
   decided_at: decision.decided_at,
@@ -65,7 +91,7 @@ const decisionSubject = (decision, registry) => ({
   })
 });
 
-const changeSubject = (change, registry) => ({
+const changeSubject = (change, registry, rules) => ({
   kind: 'change',
   event_id: change.event_id,
   fund_id: change.fund_id,
@@ -83,17 +109,17 @@ const changeSubject = (change, registry) => ({
     .filter(Boolean)
     .map((id) => {
       const decision = registry.decisions.find((item) => item.decision_id === id);
-      return decision ? decisionSubject(decision, registry) : { decision_id: id, missing: true };
+      return decision ? decisionSubject(decision, registry, rules) : { decision_id: id, missing: true };
     })
 });
 
-export function buildReviewSubject(kind, record, registry) {
-  if (kind === 'decision') return { digest_version: REVIEW_SUBJECT_DIGEST_VERSION, subject: decisionSubject(record, registry) };
-  if (kind === 'change') return { digest_version: REVIEW_SUBJECT_DIGEST_VERSION, subject: changeSubject(record, registry) };
+export function buildReviewSubject(kind, record, registry, { rules = null } = {}) {
+  if (kind === 'decision') return { digest_version: REVIEW_SUBJECT_DIGEST_VERSION, subject: decisionSubject(record, registry, rules) };
+  if (kind === 'change') return { digest_version: REVIEW_SUBJECT_DIGEST_VERSION, subject: changeSubject(record, registry, rules) };
   throw new Error(`Unsupported review subject kind: ${kind}`);
 }
 
-export function computeReviewSubjectDigest(kind, record, registry) {
-  const payload = buildReviewSubject(kind, record, registry);
+export function computeReviewSubjectDigest(kind, record, registry, options = {}) {
+  const payload = buildReviewSubject(kind, record, registry, options);
   return createHash('sha256').update(canonicalJson(payload), 'utf8').digest('hex');
 }
